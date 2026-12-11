@@ -7,7 +7,15 @@ from PySide6.QtWidgets import QApplication
 
 from mock_server import MockMonaiLabel
 from unet_inference_client.backend import MonaiLabelBackend
+from unet_inference_client import config
 from unet_inference_client.config import Settings
+
+
+@pytest.fixture(autouse=True)
+def private_config_dir(tmp_path, monkeypatch):
+    """Keep every test away from the real settings and recent-cases files."""
+    monkeypatch.setattr(config, "CONFIG_DIR", tmp_path / "config")
+    monkeypatch.setattr(config, "CONFIG_FILE", tmp_path / "config" / "settings.json")
 
 
 @pytest.fixture(scope="session")
