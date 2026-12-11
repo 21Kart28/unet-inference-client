@@ -74,3 +74,4 @@ ignore = ["B905"]
 [tool.ruff.lint.per-file-ignores]
 # QT_QPA_PLATFORM must be set before PySide6 is imported, so the imports are split on purpose.
 "tests/conftest.py" = ["E402", "I001"]
+"docs/make_screenshots.py" = ["E402", "I001"]
