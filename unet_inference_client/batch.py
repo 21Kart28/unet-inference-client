@@ -3,44 +3,13 @@
 from __future__ import annotations
 
 import logging
-from dataclasses import dataclass, field
 
 from PySide6.QtCore import QObject, Signal
 
 from unet_inference_client.backend import Backend
-from unet_inference_client.history import StoredResult
+from unet_inference_client.batch_plan import BatchPlan, BatchSummary, completed_cases, plan
 
 logger = logging.getLogger(__name__)
-
-
-@dataclass(frozen=True)
-class BatchPlan:
-    to_run: list[str]
-    skipped: list[str] = field(default_factory=list)
-
-
-@dataclass(frozen=True)
-class BatchSummary:
-    completed: int
-    skipped: int
-    failed: int
-    cancelled: bool
-    remaining: list[str]
-
-
-def completed_cases(results: list[StoredResult], model: str, server: str) -> set[str]:
-    """Cases with a stored prediction from this model on this server, whatever the checkpoint."""
-    server = server.rstrip("/")
-    return {r.case_id for r in results if r.model == model and r.server.rstrip("/") == server}
-
-
-def plan(case_ids: list[str], done: set[str], skip_existing: bool) -> BatchPlan:
-    if not skip_existing:
-        return BatchPlan(list(case_ids))
-    return BatchPlan(
-        [case for case in case_ids if case not in done],
-        [case for case in case_ids if case in done],
-    )
 
 
 class BatchWorker(QObject):
@@ -82,3 +51,6 @@ class BatchWorker(QObject):
         self.finished.emit(BatchSummary(
             completed, len(self.batch.skipped), failed, self.cancelled, self.remaining
         ))
+
+
+__all__ = ["BatchPlan", "BatchSummary", "BatchWorker", "completed_cases", "plan"]
