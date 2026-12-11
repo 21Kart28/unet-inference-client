@@ -33,7 +33,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from unet_inference_client import batch, history, logs, metrics, server, slicer_view, theme
+from unet_inference_client import batch, history, logs, metrics, recent, server, slicer_view, theme
 from unet_inference_client.backend import MonaiLabelBackend, ServerSnapshot
 from unet_inference_client.compare_tab import CompareTab, format_dice, format_volume
 from unet_inference_client.config import CONFIG_FILE, Settings
@@ -115,6 +115,7 @@ class MainWindow(QMainWindow):
         self.batch_started_at = None
         self.case_started_at = None
         self.stored_results = []
+        self.cases = []
         self.inference_busy = False
         self.server_up = False
         self.server_message = CHECKING
@@ -601,6 +602,7 @@ class MainWindow(QMainWindow):
         self.server_up, self.server_message = snapshot.is_up, snapshot.message
         self.model_label.setText(describe_snapshot(snapshot))
         self._update_run_buttons()
+        self.cases = []
         self.case_box.clear()
         self.batch_list.clear()
         if not snapshot.is_up:
@@ -608,13 +610,29 @@ class MainWindow(QMainWindow):
         if snapshot.cases_error:
             self.append(f"Could not load cases: {snapshot.cases_error}")
             return
+        self.cases = snapshot.cases
+        self._fill_case_box()
         for case in snapshot.cases:
-            suffix = "" if case.has_ground_truth else "  (no ground truth)"
-            self.case_box.addItem(f"{case.case_id}{suffix}", case.case_id)
             item = QListWidgetItem(case.case_id)
             item.setCheckState(Qt.CheckState.Unchecked)
             self.batch_list.addItem(item)
         self.append(f"Loaded {len(snapshot.cases)} cases.")
+
+    def _fill_case_box(self) -> None:
+        """Recent cases first, then the whole dataset, so a rerun is one click away."""
+        selected = self.case_box.currentData()
+        self.case_box.clear()
+        known = {case.case_id: case for case in self.cases}
+        recent_ids = [case_id for case_id in recent.load() if case_id in known]
+        for case_id in recent_ids:
+            self.case_box.addItem(f"{case_id}  (recent)", case_id)
+        if recent_ids:
+            self.case_box.insertSeparator(self.case_box.count())
+        for case in self.cases:
+            suffix = "" if case.has_ground_truth else "  (no ground truth)"
+            self.case_box.addItem(f"{case.case_id}{suffix}", case.case_id)
+        if selected in known:
+            self.case_box.setCurrentIndex(self.case_box.findData(selected))
 
     def reload_results(self) -> None:
         stored = history.scan(self.settings.results_path())
@@ -778,6 +796,8 @@ class MainWindow(QMainWindow):
 
     def on_case_done(self, case_id: str, elapsed: float) -> None:
         self.append(f"Done: {case_id} in {format_duration(elapsed)}")
+        recent.remember(case_id)
+        self._fill_case_box()
 
     def on_case_failed(self, case_id: str, message: str) -> None:
         self.append(f"FAILED: {case_id} — {message}")

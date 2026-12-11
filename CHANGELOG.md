@@ -34,6 +34,7 @@ All notable changes to this project are documented here. The format follows
   shows the Compare and Models tabs too.
 - Export and Import buttons on the Settings tab, so one JSON settings file can be shared across
   the lab's machines.
+- The Run tab lists the last ten cases run at the top of the case picker.
 
 ### Changed
 

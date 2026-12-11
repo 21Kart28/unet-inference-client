@@ -106,6 +106,22 @@ def test_batch_runs_checked_cases_and_skips_them_next_time(window):
     assert "0 completed, 3 skipped, 0 failed" in window.log.toPlainText()
 
 
+def test_run_tab_lists_recent_cases_first(window):
+    wait_until(lambda: window.status_thread is None)
+    window._set_all_checked(True)
+    window.start_batch()
+    wait_until(lambda: not window.inference_busy)
+
+    texts = [window.case_box.itemText(i) for i in range(window.case_box.count())]
+    assert texts[:3] == ["CASE_003  (recent)", "CASE_002  (recent)", "CASE_001  (recent)"]
+    assert texts[-1] == "CASE_003"
+    assert window.case_box.count() == 7
+
+    window.refresh()
+    wait_until(lambda: window.status_thread is None)
+    assert window.case_box.itemText(0) == "CASE_003  (recent)"
+
+
 def test_import_settings_fills_the_form_and_saves(window, tmp_path, monkeypatch):
     wait_until(lambda: window.status_thread is None)
     monkeypatch.setattr(config, "CONFIG_DIR", tmp_path / "config")
