@@ -100,6 +100,21 @@ and the Qt window itself (offscreen).
 [docs/architecture.md](docs/architecture.md) has a diagram of the client, the MONAI Label
 server, Slicer and the worker threads, and describes what each module owns.
 
+## Scripting
+
+`unet-client-cli` runs the same backend without the window, for cron jobs and lab scripts.
+Settings come from the saved config; `--server`, `--model`, `--results` and `--studies`
+override them for one run.
+
+    unet-client-cli status
+    unet-client-cli batch --all --skip-existing
+    unet-client-cli batch --cases CASE_001,CASE_002 --model deepedit_seg
+    unet-client-cli compare --studies D:\studies
+    unet-client-cli report --format html -o batch_report.html
+
+Progress goes to stdout, errors to stderr as plain sentences, and the exit code is nonzero when
+any case fails.
+
 ## Windows build
 
 Every `v*` tag builds a Windows folder with PyInstaller and attaches it to a GitHub Release.

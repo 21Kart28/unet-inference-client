@@ -28,6 +28,8 @@ All notable changes to this project are documented here. The format follows
 - `docs/architecture.md` with a Mermaid diagram of the client, server, Slicer and worker threads.
 - PyInstaller spec and a release workflow that builds a Windows folder on every `v*` tag,
   smoke-tests the exe and attaches a zip to the GitHub Release.
+- `unet-client-cli` command: `status`, `batch`, `compare` and `report` subcommands that reuse the
+  backend without Qt, for scripted runs on the lab workstation.
 
 ### Changed
 
