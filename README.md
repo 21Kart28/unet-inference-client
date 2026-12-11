@@ -8,7 +8,7 @@
 A desktop tool for running 3D deep learning segmentation on CT scans, batching it across a
 dataset, scoring the results against ground truth, and reviewing them in 3D Slicer.
 
-![Results tab: one row per prediction with model, checkpoint epoch, validation Dice and Dice against ground truth](docs/results.png)
+![Results tab: two models run over four cases, one row per prediction with checkpoint epoch, validation Dice and Dice against ground truth](docs/results.png)
 
 Built during an ML research internship at Baylor College of Medicine / Texas Children's
 Hospital. Running inference there meant activating a virtual environment, starting a
@@ -63,9 +63,13 @@ With Docker instead, `docker compose up mock-server` builds a small image from
   between a prediction and its ground-truth label, per case or for every result at once.
   Multi-class label maps get a per-label Dice and volume table too.
   Exported to CSV alongside the run history.
+
+  ![Compare tab: Dice, volumes, volume difference and HD95 for every result against its ground truth](docs/compare.png)
 - **Model comparison.** The Models tab lines up two models that were run on the same cases
   and shows the Dice delta per case, with a mean and a better/worse count. Try it with
   `python tests/mock_server.py --models deepedit_seg,unet_v2`.
+
+  ![Models tab: Dice per case for two models side by side, with the delta coloured by sign](docs/models.png)
 - **Result provenance.** Every prediction is saved with a manifest recording the model,
   checkpoint epoch and validation Dice (read from the server's training stats), SHA-256 of
   the weights, and timestamp. The output folder name carries the epoch and Dice too.
@@ -96,6 +100,9 @@ scan or label map cannot slip in.
 The suite runs against the mock server, so it needs no GPU, model weights or scan data.
 It covers the REST client, metrics, Windows and Linux process control, the Slicer launcher,
 and the Qt window itself (offscreen).
+
+`python docs/make_screenshots.py` regenerates the screenshots above against the mock server, so
+they always match the current UI.
 
 [docs/architecture.md](docs/architecture.md) has a diagram of the client, the MONAI Label
 server, Slicer and the worker threads, and describes what each module owns.

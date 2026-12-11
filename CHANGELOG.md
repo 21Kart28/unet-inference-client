@@ -30,6 +30,8 @@ All notable changes to this project are documented here. The format follows
   smoke-tests the exe and attaches a zip to the GitHub Release.
 - `unet-client-cli` command: `status`, `batch`, `compare` and `report` subcommands that reuse the
   backend without Qt, for scripted runs on the lab workstation.
+- `docs/make_screenshots.py` regenerates every tab's screenshot against the mock server; README
+  shows the Compare and Models tabs too.
 
 ### Changed
 
