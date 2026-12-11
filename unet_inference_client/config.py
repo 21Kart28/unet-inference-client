@@ -32,15 +32,51 @@ class Settings:
         if not CONFIG_FILE.exists():
             return cls()
         try:
-            stored = json.loads(CONFIG_FILE.read_text())
+            return cls.from_json(CONFIG_FILE.read_text())
         except (OSError, ValueError):
             return cls()
-        known = set(cls.__dataclass_fields__)
-        return cls(**{k: v for k, v in stored.items() if k in known})
 
     def save(self) -> None:
         CONFIG_DIR.mkdir(parents=True, exist_ok=True)
-        CONFIG_FILE.write_text(json.dumps(asdict(self), indent=2))
+        CONFIG_FILE.write_text(self.to_json())
+
+    def to_json(self) -> str:
+        return json.dumps(asdict(self), indent=2)
+
+    @classmethod
+    def from_json(cls, text: str) -> Settings:
+        """Build settings from exported JSON; unknown keys are ignored, wrong types are an error."""
+        try:
+            stored = json.loads(text)
+        except ValueError:
+            raise ValueError("The file is not valid JSON.") from None
+        if not isinstance(stored, dict):
+            raise ValueError("The file does not contain a settings object.")
+        fields = cls.__dataclass_fields__
+        values = {}
+        for key, value in stored.items():
+            if key not in fields:
+                continue
+            expected = type(getattr(cls, key))
+            if not isinstance(value, expected) or isinstance(value, bool) and expected is not bool:
+                raise ValueError(f"'{key}' should be a {expected.__name__}, not {type(value).__name__}.")
+            values[key] = value
+        return cls(**values)
+
+    def export_to(self, path: Path) -> None:
+        path.write_text(self.to_json())
+
+    @classmethod
+    def import_from(cls, path: Path) -> Settings:
+        try:
+            text = path.read_text()
+        except OSError as exc:
+            raise ValueError(f"Could not read {path.name}: {exc.strerror or exc}.") from None
+        return cls.from_json(text)
+
+    def update_from(self, other: Settings) -> None:
+        for key in self.__dataclass_fields__:
+            setattr(self, key, getattr(other, key))
 
     def results_path(self) -> Path:
         return Path(self.results_dir).expanduser()

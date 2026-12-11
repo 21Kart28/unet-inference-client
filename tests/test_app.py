@@ -3,6 +3,7 @@ from PySide6.QtCore import QDeadlineTimer, QEventLoop
 from PySide6.QtWidgets import QApplication
 
 from unet_inference_client import app as app_module
+from unet_inference_client import config
 from unet_inference_client.app import MainWindow, describe_snapshot, server_problem_hint
 from unet_inference_client.backend import ServerSnapshot
 
@@ -103,3 +104,32 @@ def test_batch_runs_checked_cases_and_skips_them_next_time(window):
     window.start_batch()
     wait_until(lambda: not window.inference_busy)
     assert "0 completed, 3 skipped, 0 failed" in window.log.toPlainText()
+
+
+def test_import_settings_fills_the_form_and_saves(window, tmp_path, monkeypatch):
+    wait_until(lambda: window.status_thread is None)
+    monkeypatch.setattr(config, "CONFIG_DIR", tmp_path / "config")
+    monkeypatch.setattr(config, "CONFIG_FILE", tmp_path / "config" / "settings.json")
+    shared = tmp_path / "shared.json"
+    shared.write_text(window.settings.to_json().replace('"192x192x224"', '"96x96x96"'))
+    monkeypatch.setattr(app_module.QFileDialog, "getOpenFileName", lambda *args: (str(shared), ""))
+
+    window.import_settings()
+
+    assert window.resolution_edit.text() == "96x96x96"
+    assert window.settings.resolution == "96x96x96"
+    assert "Settings imported from" in window.log.toPlainText()
+    assert (tmp_path / "config" / "settings.json").exists()
+
+
+def test_import_settings_rejects_a_broken_file(window, tmp_path, monkeypatch):
+    broken = tmp_path / "broken.json"
+    broken.write_text("{oops")
+    monkeypatch.setattr(app_module.QFileDialog, "getOpenFileName", lambda *args: (str(broken), ""))
+    before = window.settings.resolution
+
+    window.import_settings()
+
+    assert window.settings.resolution == before
+    assert "Could not import" in window.log.toPlainText()
+    assert "The file is not valid JSON." in window.log.toPlainText()

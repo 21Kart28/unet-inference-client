@@ -391,10 +391,21 @@ class MainWindow(QMainWindow):
 
         save_button = QPushButton("Save settings")
         save_button.clicked.connect(self.save_settings)
+        export_button = QPushButton("Export")
+        export_button.setToolTip("Save these settings to a JSON file to share with the lab")
+        export_button.clicked.connect(self.export_settings)
+        import_button = QPushButton("Import")
+        import_button.setToolTip("Replace these settings with an exported JSON file")
+        import_button.clicked.connect(self.import_settings)
+
+        buttons = QHBoxLayout()
+        buttons.addWidget(save_button, stretch=1)
+        buttons.addWidget(export_button)
+        buttons.addWidget(import_button)
 
         layout = QVBoxLayout()
         layout.addLayout(form)
-        layout.addWidget(save_button)
+        layout.addLayout(buttons)
         layout.addStretch()
         widget = QWidget()
         widget.setLayout(layout)
@@ -439,6 +450,49 @@ class MainWindow(QMainWindow):
         self.refresh()
         self.reload_results()
         self.setup_tab.run()
+
+    def export_settings(self) -> None:
+        default = str(Path.home() / "unet-client-settings.json")
+        destination, _ = QFileDialog.getSaveFileName(self, "Export settings", default, "JSON (*.json)")
+        if not destination:
+            return
+        try:
+            self.settings.export_to(Path(destination))
+        except OSError as exc:
+            self.append(f"Could not write {destination}: {exc.strerror or exc}.")
+            return
+        self.append(f"Settings exported to {destination}")
+
+    def import_settings(self) -> None:
+        source, _ = QFileDialog.getOpenFileName(self, "Import settings", str(Path.home()), "JSON (*.json)")
+        if not source:
+            return
+        try:
+            imported = Settings.import_from(Path(source))
+        except ValueError as exc:
+            self.append(f"Could not import {source}: {exc} Export settings from another copy of the app"
+                        " to get a valid file.")
+            return
+        self.settings.update_from(imported)
+        self._fill_settings_edits()
+        self.append(f"Settings imported from {source}")
+        self.save_settings()
+
+    def _fill_settings_edits(self) -> None:
+        self.server_url_edit.setText(self.settings.server_url)
+        self.model_edit.setText(self.settings.model)
+        self.resolution_edit.setText(self.settings.resolution)
+        self.results_edit.setText(self.settings.results_dir)
+        self.studies_edit.setText(self.settings.studies_dir)
+        self.slicer_edit.setText(self.settings.slicer_binary)
+        self.model_dir_edit.setText(self.settings.model_dir)
+        self.skip_existing_box.setChecked(self.settings.skip_existing)
+        self.server_python_edit.setText(self.settings.server_python)
+        self.server_app_edit.setText(self.settings.server_app_dir)
+        self.server_studies_edit.setText(self.settings.studies_dir)
+        self.server_models_edit.setText(self.settings.server_models)
+        self.server_port_edit.setText(str(self.settings.server_port))
+        self.gpu_edit.setText(self.settings.gpu_index)
 
     def save_server_settings(self) -> None:
         self.settings.server_python = self.server_python_edit.text().strip()
