@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import csv
+import json
 import time
 from collections.abc import Callable
 from dataclasses import asdict, dataclass
@@ -115,6 +116,19 @@ def write_metrics_csv(path: Path, rows: list[dict]) -> None:
         writer = csv.DictWriter(handle, fieldnames=CSV_FIELDS)
         writer.writeheader()
         writer.writerows(rows)
+
+
+def write_metrics_json(path: Path, rows: list[dict]) -> None:
+    with path.open("w", encoding="utf-8") as handle:
+        json.dump(rows, handle, indent=2)
+
+
+def write_metrics(path: Path, rows: list[dict]) -> None:
+    """JSON when the name ends in .json, otherwise CSV, so one Export button serves both."""
+    if path.suffix.lower() == ".json":
+        write_metrics_json(path, rows)
+    else:
+        write_metrics_csv(path, rows)
 
 
 @dataclass(frozen=True)
@@ -303,7 +317,7 @@ class CompareTab(QWidget):
         self.compare_all_button = QPushButton("Compare all results")
         self.cancel_button = QPushButton("Cancel")
         self.cancel_button.setEnabled(False)
-        self.export_button = QPushButton("Export metrics CSV")
+        self.export_button = QPushButton("Export metrics")
         self.report_button = QPushButton("Export report")
         self.compare_all_button.clicked.connect(self.compare_all)
         self.cancel_button.clicked.connect(self.cancel)
@@ -402,12 +416,12 @@ class CompareTab(QWidget):
             return
         default = str(self.settings.results_path() / "metrics.csv")
         destination, _ = QFileDialog.getSaveFileName(
-            self, "Export metrics", default, "CSV files (*.csv)"
+            self, "Export metrics", default, "CSV files (*.csv);;JSON (*.json)"
         )
         if not destination:
             return
         try:
-            write_metrics_csv(Path(destination), rows)
+            write_metrics(Path(destination), rows)
         except OSError as exc:
             self.log(f"Could not write {destination}: {exc.strerror or exc}."
                      " If the file is open in Excel, close it and try again.")

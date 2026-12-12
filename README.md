@@ -62,7 +62,7 @@ With Docker instead, `docker compose up mock-server` builds a small image from
 - **Metrics.** Dice, volume in mm³, volume difference, and 95th-percentile Hausdorff distance
   between a prediction and its ground-truth label, per case or for every result at once.
   Multi-class label maps get a per-label Dice and volume table too.
-  Exported to CSV alongside the run history.
+  Exported to CSV or JSON alongside the run history.
 
   ![Compare tab: Dice, volumes, volume difference and HD95 for every result against its ground truth](docs/compare.png)
 - **Model comparison.** The Models tab lines up two models that were run on the same cases

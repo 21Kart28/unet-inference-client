@@ -36,6 +36,8 @@ All notable changes to this project are documented here. The format follows
   the lab's machines.
 - The Run tab lists the last ten cases run at the top of the case picker.
 - Keyboard shortcuts: Ctrl+R run, Ctrl+B batch, Ctrl+. cancel, F5 refresh, Ctrl+1 to Ctrl+8 tabs.
+- Export metrics in the Compare tab writes JSON when the file name ends in .json, with the same
+  rows as the CSV.
 
 ### Changed
 

@@ -1,3 +1,5 @@
+import json
+
 import numpy as np
 import pytest
 import SimpleITK as sitk
@@ -5,7 +7,7 @@ from PySide6.QtCore import QDeadlineTimer, QEventLoop
 from PySide6.QtWidgets import QApplication
 
 from unet_inference_client import theme
-from unet_inference_client.compare_tab import CompareTab
+from unet_inference_client.compare_tab import CompareTab, write_metrics
 
 
 @pytest.fixture
@@ -59,3 +61,15 @@ def test_per_class_breakdown_fills_the_class_table(tab, tmp_path):
     assert [tab.class_table.item(r, 0).text() for r in range(2)] == ["1", "2"]
     assert [tab.class_table.item(r, 1).text() for r in range(2)] == ["1.0000", "0.0000"]
     assert tab.value_labels[0][2].text() == "0.5000"
+
+
+def test_export_writes_json_or_csv_by_suffix(tmp_path):
+    rows = [{"case_id": "CASE_001", "dice": 0.9, "label": None, "hd95_mm": 1.5}]
+    write_metrics(tmp_path / "m.json", rows)
+    write_metrics(tmp_path / "m.csv", rows)
+
+    saved = json.loads((tmp_path / "m.json").read_text(encoding="utf-8"))
+    assert saved == rows
+    csv_lines = (tmp_path / "m.csv").read_text().splitlines()
+    assert csv_lines[0].startswith("timestamp,case_id,")
+    assert ",CASE_001," in csv_lines[1]
