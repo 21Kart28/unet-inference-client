@@ -149,3 +149,20 @@ def test_import_settings_rejects_a_broken_file(window, tmp_path, monkeypatch):
     assert window.settings.resolution == before
     assert "Could not import" in window.log.toPlainText()
     assert "The file is not valid JSON." in window.log.toPlainText()
+
+
+def test_keyboard_shortcuts_are_bound(window):
+    bound = {name: action.shortcut().toString() for name, action in window.actions_by_name.items()}
+    assert bound["run"] == "Ctrl+R"
+    assert bound["batch"] == "Ctrl+B"
+    assert bound["cancel"] == "Ctrl+."
+    assert bound["refresh"] == "F5"
+    assert [bound[f"tab{i}"] for i in range(1, 9)] == [f"Ctrl+{i}" for i in range(1, 9)]
+    assert window.tabs.count() == 8
+    assert set(window.actions()) >= set(window.actions_by_name.values())
+
+    window.actions_by_name["tab8"].trigger()
+    assert window.tabs.tabText(window.tabs.currentIndex()) == "Settings"
+
+    wait_until(lambda: window.status_thread is None)
+    assert window.run_button.toolTip() == "Ctrl+R"

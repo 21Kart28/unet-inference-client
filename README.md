@@ -81,6 +81,16 @@ With Docker instead, `docker compose up mock-server` builds a small image from
 - **Server control.** Start and stop a local MONAI Label server from the app, on Windows or
   Linux, and switch which dataset it serves.
 
+## Keyboard shortcuts
+
+| Keys | Action |
+| --- | --- |
+| Ctrl+R | Run inference on the selected case |
+| Ctrl+B | Run the batch |
+| Ctrl+. | Cancel the running batch |
+| F5 | Refresh the server status and case list |
+| Ctrl+1 to Ctrl+8 | Switch tab, in the order shown |
+
 ## Requirements
 
 - Python 3.10 or newer

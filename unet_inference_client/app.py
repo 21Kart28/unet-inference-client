@@ -33,7 +33,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from unet_inference_client import batch, history, logs, metrics, recent, server, slicer_view, theme
+from unet_inference_client import batch, history, logs, metrics, recent, server, shortcuts, slicer_view, theme
 from unet_inference_client.backend import MonaiLabelBackend, ServerSnapshot
 from unet_inference_client.compare_tab import CompareTab, format_dice, format_volume
 from unet_inference_client.config import CONFIG_FILE, Settings
@@ -171,6 +171,10 @@ class MainWindow(QMainWindow):
         self.setCentralWidget(central)
 
         self.refresh_button.clicked.connect(self.refresh)
+        self.actions_by_name = shortcuts.install(self, {
+            "run": self.run_button, "batch": self.batch_run_button,
+            "cancel": self.batch_cancel_button, "refresh": self.refresh_button,
+        }, self.tabs)
         self.refresh()
         self.reload_results()
         self.setup_tab.run()
@@ -713,9 +717,9 @@ class MainWindow(QMainWindow):
             reason = server_problem_hint(self.server_message)
         else:
             reason = ""
-        for button in (self.run_button, self.batch_run_button):
+        for name, button in (("run", self.run_button), ("batch", self.batch_run_button)):
             button.setEnabled(not reason)
-            button.setToolTip(reason)
+            button.setToolTip(reason or shortcuts.SEQUENCES[name])
         self.batch_resume_button.setEnabled(not reason and bool(self.remaining_cases))
 
     def start_single(self) -> None:
