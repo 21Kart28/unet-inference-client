@@ -41,7 +41,9 @@ class MockMonaiLabel:
                 path = urlparse(self.path).path
                 query = parse_qs(urlparse(self.path).query)
                 if path == "/info/":
-                    models = {name: {"config": {"device": [mock.device]}} for name in mock.models}
+                    models = {name: {"type": "segmentation", "labels": {"aorta": 1}, "dimension": 3,
+                                     "description": f"{name} on a DynUNet", "config": {"device": [mock.device]}}
+                              for name in mock.models}
                     labeled = sum(mock.cases.values())
                     datastore = {"total": len(mock.cases), "completed": labeled,
                                  "label_tags": {"final": labeled}, "train": labeled}

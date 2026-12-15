@@ -33,6 +33,48 @@ def test_status_lists_cases(run):
     assert "  CASE_002  (no ground truth)" in out
 
 
+def test_status_json_is_parseable(run):
+    code, out, err = run("status", "--json")
+    assert code == 0 and err == ""
+    parsed = json.loads(out)
+    assert parsed["is_up"] is True and parsed["message"] == "running on cuda:0"
+    assert parsed["epoch"] == "150" and parsed["dice"] == "0.9123"
+    assert parsed["cases"][1] == {"case_id": "CASE_002", "has_ground_truth": False}
+
+
+def test_status_json_reports_a_server_that_is_not_ready(run):
+    code, out, err = run("--model", "nope", "status", "--json")
+    assert code == 1
+    assert json.loads(out)["is_up"] is False
+    assert err.startswith("The server is not ready.")
+
+
+def test_models_lists_what_the_server_serves(run, mock_server):
+    mock_server.models = ["deepedit_seg", "aorta_unet"]
+    code, out, err = run("models")
+    assert code == 0 and err == ""
+    assert out.splitlines() == [
+        f"Server {mock_server.url}: 2 model(s)",
+        "  aorta_unet  segmentation  aorta  cuda:0",
+        "  deepedit_seg  segmentation  aorta  cuda:0",
+    ]
+
+
+def test_models_warns_when_the_configured_model_is_missing(run):
+    code, out, err = run("--model", "nope", "models")
+    assert code == 1
+    assert "  deepedit_seg" in out
+    assert err.startswith("'nope' is not served.")
+
+
+def test_models_json_is_parseable(run):
+    code, out, err = run("models", "--json")
+    assert code == 0 and err == ""
+    (model,) = json.loads(out)["models"]
+    assert model == {"name": "deepedit_seg", "type": "segmentation", "labels": ["aorta"], "dimension": 3,
+                     "description": "deepedit_seg on a DynUNet", "device": "cuda:0"}
+
+
 def test_status_fails_when_model_is_not_loaded(run):
     code, out, err = run("--model", "nope", "status")
     assert code == 1

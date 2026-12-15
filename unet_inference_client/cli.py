@@ -1,10 +1,12 @@
-"""Headless command line for scripted runs: status, batch, compare and report without the window."""
+"""Headless command line for scripted runs: status, models, batch, compare and report without the window."""
 
 from __future__ import annotations
 
 import argparse
+import json
 import sys
 from collections.abc import Sequence
+from dataclasses import asdict
 from pathlib import Path
 from typing import TextIO
 
@@ -31,7 +33,11 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--studies", help="studies folder with labels/final ground truth")
     commands = parser.add_subparsers(dest="command", required=True)
 
-    commands.add_parser("status", help="print the server state and the cases it knows")
+    status = commands.add_parser("status", help="print the server state and the cases it knows")
+    status.add_argument("--json", action="store_true", help="print a JSON object instead of text")
+
+    models = commands.add_parser("models", help="list the models the server serves")
+    models.add_argument("--json", action="store_true", help="print a JSON object instead of text")
 
     run = commands.add_parser("batch", help="run inference on cases")
     which = run.add_mutually_exclusive_group(required=True)
@@ -62,17 +68,46 @@ def settings_from(args: argparse.Namespace) -> Settings:
     return settings
 
 
+def _dump(payload: dict, out: TextIO) -> None:
+    json.dump(payload, out, indent=2)
+    print(file=out)
+
+
 def cmd_status(settings: Settings, args: argparse.Namespace, out: TextIO) -> int:
     snapshot = MonaiLabelBackend(settings).snapshot()
-    print(f"Server {settings.server_url}: {snapshot.message}", file=out)
+    if args.json:
+        _dump({
+            "server": settings.server_url, "model": settings.model, "is_up": snapshot.is_up,
+            "message": snapshot.message, "epoch": snapshot.epoch, "dice": snapshot.dice,
+            "total_images": snapshot.total_images, "labeled_images": snapshot.labeled_images,
+            "cases_error": snapshot.cases_error, "cases": [asdict(case) for case in snapshot.cases],
+        }, out)
+    else:
+        print(f"Server {settings.server_url}: {snapshot.message}", file=out)
     if not snapshot.is_up:
         raise CommandError("The server is not ready. Check the URL and the model name.")
+    if args.json:
+        return 0
     print(f"Model {settings.model}, checkpoint epoch {snapshot.epoch}, Dice {snapshot.dice}", file=out)
     print(f"{snapshot.total_images} cases, {snapshot.labeled_images} with labels", file=out)
     if snapshot.cases_error:
         raise CommandError(f"Could not list cases: {snapshot.cases_error}")
     for case in snapshot.cases:
         print(f"  {case.case_id}" + ("" if case.has_ground_truth else "  (no ground truth)"), file=out)
+    return 0
+
+
+def cmd_models(settings: Settings, args: argparse.Namespace, out: TextIO) -> int:
+    models = MonaiLabelBackend(settings).list_models()
+    if args.json:
+        _dump({"server": settings.server_url, "models": [asdict(model) for model in models]}, out)
+        return 0
+    print(f"Server {settings.server_url}: {len(models)} model(s)", file=out)
+    for model in models:
+        details = [part for part in (model.type, ", ".join(model.labels), model.device) if part]
+        print(f"  {model.name}" + "".join(f"  {part}" for part in details), file=out)
+    if settings.model not in {model.name for model in models}:
+        raise CommandError(f"'{settings.model}' is not served. Pass --model with one of the names above.")
     return 0
 
 
@@ -156,7 +191,9 @@ def cmd_report(settings: Settings, args: argparse.Namespace, out: TextIO) -> int
     return 0
 
 
-COMMANDS = {"status": cmd_status, "batch": cmd_batch, "compare": cmd_compare, "report": cmd_report}
+COMMANDS = {
+    "status": cmd_status, "models": cmd_models, "batch": cmd_batch, "compare": cmd_compare, "report": cmd_report,
+}
 
 
 def main(argv: Sequence[str] | None = None, out: TextIO | None = None, err: TextIO | None = None) -> int:

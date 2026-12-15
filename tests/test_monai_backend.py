@@ -5,6 +5,7 @@ from pathlib import Path
 import pytest
 import SimpleITK as sitk
 
+from unet_inference_client import backend as backend_module
 from unet_inference_client import history, server, slicer_view
 
 
@@ -18,6 +19,19 @@ def test_server_status_when_model_not_loaded(backend, mock_server):
     assert not is_up
     assert "'deepedit_seg' not loaded" in message
     assert "segmentation_spleen" in message
+
+
+def test_list_models_reads_type_labels_and_device(backend, mock_server):
+    mock_server.models = ["deepedit_seg", "aorta_unet"]
+    names = [model.name for model in backend.list_models()]
+    assert names == ["aorta_unet", "deepedit_seg"]
+    model = backend.list_models()[1]
+    assert (model.type, model.labels, model.dimension, model.device) == ("segmentation", ["aorta"], 3, "cuda:0")
+
+
+def test_model_info_accepts_list_labels_and_missing_fields():
+    model = backend_module._model_info("other", {"labels": ["a", "b"]})
+    assert (model.type, model.labels, model.dimension, model.device) == ("", ["a", "b"], None, "")
 
 
 def test_server_status_when_unreachable(backend, mock_server):

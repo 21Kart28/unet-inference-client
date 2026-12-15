@@ -124,13 +124,16 @@ Settings come from the saved config; `--server`, `--model`, `--results` and `--s
 override them for one run.
 
     unet-client-cli status
+    unet-client-cli status --json
+    unet-client-cli models --json
     unet-client-cli batch --all --skip-existing
     unet-client-cli batch --cases CASE_001,CASE_002 --model deepedit_seg
     unet-client-cli compare --studies D:\studies
     unet-client-cli report --format html -o batch_report.html
 
 Progress goes to stdout, errors to stderr as plain sentences, and the exit code is nonzero when
-any case fails.
+any case fails. `status` and `models` take `--json` and then print one JSON object, so a script
+can read the case list or the labels a model serves without parsing text.
 
 ## Windows build
 

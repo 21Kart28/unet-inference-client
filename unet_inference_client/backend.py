@@ -8,7 +8,7 @@ import json
 import re
 import tempfile
 import time
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 
 import requests
@@ -36,6 +36,16 @@ class ServerSnapshot:
     labeled_images: int = 0
     epoch: str = "unknown"
     dice: str = "unknown"
+
+
+@dataclass(frozen=True)
+class ModelInfo:
+    name: str
+    type: str = ""
+    labels: list[str] = field(default_factory=list)
+    dimension: int | None = None
+    description: str = ""
+    device: str = ""
 
 
 @dataclass(frozen=True)
@@ -159,10 +169,9 @@ class MonaiLabelBackend(Backend):
             epoch=epoch, dice=dice,
         )
 
-    def available_models(self) -> list[str]:
-        response = requests.get(f"{self.server_url}/info/", timeout=10)
-        response.raise_for_status()
-        return sorted(response.json().get("models", {}))
+    def list_models(self) -> list[ModelInfo]:
+        models = self.fetch_info().get("models", {})
+        return [_model_info(name, models[name]) for name in sorted(models)]
 
     def list_cases(self) -> list[Case]:
         response = requests.get(
@@ -314,6 +323,21 @@ class MonaiLabelBackend(Backend):
         except OSError:
             # Windows only allows symlinks in Developer Mode or as admin.
             pointer.write_text(f"{output_dir}\n")
+
+
+def _model_info(name: str, entry: dict) -> ModelInfo:
+    # MONAI Label lists labels as {name: value} for segmentation apps and as a plain list elsewhere.
+    labels = entry.get("labels", [])
+    names = list(labels) if isinstance(labels, (dict, list)) else []
+    device = entry.get("config", {}).get("device", [""])
+    return ModelInfo(
+        name,
+        type=str(entry.get("type", "")),
+        labels=[str(label) for label in names],
+        dimension=entry.get("dimension"),
+        description=str(entry.get("description", "")),
+        device=str(device[0] if isinstance(device, list) and device else device),
+    )
 
 
 def _checkpoint_from_train_stats(train_stats: dict, model: str) -> tuple[str, str] | None:
