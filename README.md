@@ -18,6 +18,19 @@ server, on the same machine or on a GPU workstation across the lab.
 
 **Stack:** Python, PySide6/Qt, MONAI Label, REST, SimpleITK, 3D Slicer
 
+## Installing
+
+On Windows, download `unet-client-windows-<version>.zip` from the
+[Releases page](https://github.com/21Kart28/unet-inference-client/releases), unzip it anywhere
+and run `unet-client.exe` inside. No Python needed.
+
+Everywhere else, install from the repository with pip into a Python 3.10 or newer environment:
+
+    pip install git+https://github.com/21Kart28/unet-inference-client.git
+
+Either way the app still needs a MONAI Label server, local or remote, and 3D Slicer for viewing.
+The Quickstart below installs from a clone instead, for working on the code.
+
 ## Quickstart
 
 1. Install. Python 3.10 or newer.

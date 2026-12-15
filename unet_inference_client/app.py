@@ -34,6 +34,7 @@ from PySide6.QtWidgets import (
 )
 
 from unet_inference_client import (
+    __version__,
     batch,
     history,
     logs,
@@ -895,6 +896,9 @@ class MainWindow(QMainWindow):
 
 
 def main() -> None:
+    if "--version" in sys.argv[1:]:
+        print(f"unet-client {__version__}")
+        return
     app = QApplication(sys.argv)
     app.setStyleSheet(theme.STYLESHEET)
     logs.configure()

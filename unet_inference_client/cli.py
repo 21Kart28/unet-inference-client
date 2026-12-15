@@ -12,7 +12,7 @@ from typing import TextIO
 
 import requests
 
-from unet_inference_client import batch_plan, history, metrics, report
+from unet_inference_client import __version__, batch_plan, history, metrics, report
 from unet_inference_client.backend import MonaiLabelBackend
 from unet_inference_client.config import Settings
 
@@ -27,6 +27,7 @@ def build_parser() -> argparse.ArgumentParser:
         description="Run the U-Net inference client from a script. Settings come from the saved "
                     "config; the flags below override them for this run.",
     )
+    parser.add_argument("--version", action="version", version=f"%(prog)s {__version__}")
     parser.add_argument("--server", help="MONAI Label server URL")
     parser.add_argument("--model", help="inference model name")
     parser.add_argument("--results", help="results folder")

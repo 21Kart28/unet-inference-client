@@ -150,6 +150,13 @@ def test_report_without_metrics_says_what_to_do(run):
     assert err.startswith("No result has saved metrics.")
 
 
+def test_version_flag_prints_the_installed_version(capsys):
+    with pytest.raises(SystemExit) as exit_info:
+        cli.main(["--version"])
+    assert exit_info.value.code == 0
+    assert capsys.readouterr().out.strip() == "unet-client-cli 0.2.0"
+
+
 def test_cli_does_not_import_qt():
     probe = "import sys, unet_inference_client.cli; print('PySide6' in sys.modules)"
     completed = subprocess.run([sys.executable, "-c", probe], capture_output=True, text=True, check=True)

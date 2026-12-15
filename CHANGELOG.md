@@ -6,6 +6,8 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-14
+
 ### Added
 
 - Batch Resume button that continues a cancelled batch from the first case it never reached.
@@ -38,6 +40,11 @@ All notable changes to this project are documented here. The format follows
 - Keyboard shortcuts: Ctrl+R run, Ctrl+B batch, Ctrl+. cancel, F5 refresh, Ctrl+1 to Ctrl+8 tabs.
 - Export metrics in the Compare tab writes JSON when the file name ends in .json, with the same
   rows as the CSV.
+- `unet-client-cli models` lists the served models with type, labels and device; `status` and
+  `models` take `--json`; `--version` prints the installed version.
+- Keyboard shortcuts dialog on F1 or the Shortcuts button, built from the same table as the README.
+- README Troubleshooting section with the exact message for each common failure and its fix.
+- README Installing section: Windows zip from GitHub Releases, pip from the repo elsewhere.
 
 ### Changed
 
@@ -46,6 +53,7 @@ All notable changes to this project are documented here. The format follows
 - "Skip cases that already have a result" now checks the results folder for any stored result
   from the current model and server, rather than only the current checkpoint's folder.
 - The batch worker, planning and summary live in `batch.py`; `app.py` only wires signals.
+- Importing a DICOM folder that holds several series says which one was converted.
 
 ### Fixed
 
@@ -67,5 +75,6 @@ All notable changes to this project are documented here. The format follows
 - Mock MONAI Label server for tests and for trying the app without MONAI.
 - GitHub Actions running pytest on Windows and Ubuntu.
 
-[Unreleased]: https://github.com/21Kart28/unet-inference-client/compare/v0.1.0...HEAD
+[Unreleased]: https://github.com/21Kart28/unet-inference-client/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/21Kart28/unet-inference-client/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/21Kart28/unet-inference-client/releases/tag/v0.1.0

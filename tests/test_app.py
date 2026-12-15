@@ -176,3 +176,9 @@ def test_shortcuts_button_opens_the_help_dialog(window):
     assert dialog.isVisible()
     assert dialog.rows == shortcuts.table()
     dialog.close()
+
+
+def test_version_flag_exits_before_creating_a_window(monkeypatch, capsys):
+    monkeypatch.setattr(app_module.sys, "argv", ["unet-client", "--version"])
+    app_module.main()
+    assert capsys.readouterr().out.strip() == "unet-client 0.2.0"

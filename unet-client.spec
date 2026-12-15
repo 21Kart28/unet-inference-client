@@ -2,7 +2,7 @@
 # One-folder build: SimpleITK and Qt ship large native libraries, and a single-file exe
 # would unpack them on every start.
 
-from PyInstaller.utils.hooks import collect_dynamic_libs
+from PyInstaller.utils.hooks import collect_dynamic_libs, copy_metadata
 
 block_cipher = None
 
@@ -10,7 +10,8 @@ a = Analysis(
     ["unet_inference_client/__main__.py"],
     pathex=[],
     binaries=collect_dynamic_libs("SimpleITK"),
-    datas=[],
+    # __version__ reads the package metadata at run time, so it has to ship with the exe.
+    datas=copy_metadata("unet-inference-client"),
     hiddenimports=["unet_inference_client.app"],
     hookspath=[],
     runtime_hooks=[],
