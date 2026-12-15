@@ -852,8 +852,10 @@ class MainWindow(QMainWindow):
         self.append(f"Converting {folder} to NRRD...")
         self.importer.start(Path(folder), studies)
 
-    def on_dicom_imported(self, path: Path) -> None:
+    def on_dicom_imported(self, path: Path, note: str) -> None:
         self.import_button.setEnabled(True)
+        if note:
+            self.append(note)
         self.append(f"Saved {path}. Press Refresh once the server has picked it up to see it in the case list.")
 
     def on_dicom_failed(self, message: str) -> None:

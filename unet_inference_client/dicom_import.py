@@ -69,7 +69,7 @@ def convert(series: Series, destination: Path | str) -> Path:
 
 
 class ImportWorker(QObject):
-    finished = Signal(object)
+    finished = Signal(object, str)
     failed = Signal(str)
 
     def __init__(self, folder: Path, destination_dir: Path):
@@ -79,19 +79,24 @@ class ImportWorker(QObject):
 
     def run(self) -> None:
         try:
-            series = find_series(self.folder)[0]
+            found = find_series(self.folder)
+            series = found[0]
             case_id = case_id_for(self.folder, series)
             path = convert(series, self.destination_dir / f"{case_id}.nrrd")
         except (NoSeriesFound, ValueError, OSError) as exc:
             self.failed.emit(str(exc))
             return
-        self.finished.emit(path)
+        note = ""
+        if len(found) > 1:
+            note = (f"The folder holds {len(found)} series; the largest, {series.label}, was converted. "
+                    "Put each scan in its own folder to import the others.")
+        self.finished.emit(path, note)
 
 
 class DicomImporter(QObject):
     """Runs one folder import at a time on its own thread and relays the outcome."""
 
-    imported = Signal(object)
+    imported = Signal(object, str)
     failed = Signal(str)
 
     def __init__(self) -> None:

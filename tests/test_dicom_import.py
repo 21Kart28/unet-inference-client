@@ -6,7 +6,7 @@ from PySide6.QtCore import QCoreApplication, QEventLoop, QTimer
 from unet_inference_client import dicom_import
 
 
-def write_series(folder, slices=4, description="Chest CT", patient="PAT 01", uid="1.2.3.4"):
+def write_series(folder, slices=4, description="Chest CT", patient="PAT 01", uid="1.2.3.4", prefix="slice"):
     folder.mkdir(parents=True, exist_ok=True)
     volume = sitk.GetImageFromArray(np.arange(slices * 6 * 5, dtype=np.int16).reshape(slices, 6, 5))
     volume.SetSpacing((0.8, 0.8, 2.5))
@@ -21,7 +21,7 @@ def write_series(folder, slices=4, description="Chest CT", patient="PAT 01", uid
         position = volume.TransformIndexToPhysicalPoint((0, 0, index))
         image.SetMetaData("0020|0032", "\\".join(f"{v:.3f}" for v in position))
         image.SetMetaData("0020|0037", "1\\0\\0\\0\\1\\0")
-        writer.SetFileName(str(folder / f"slice_{index:03d}.dcm"))
+        writer.SetFileName(str(folder / f"{prefix}_{index:03d}.dcm"))
         writer.Execute(image)
     return folder
 
@@ -62,7 +62,7 @@ def test_convert_writes_a_volume_with_the_series_geometry(tmp_path):
 def run_importer(qt_app, folder, destination):
     importer = dicom_import.DicomImporter()
     events = []
-    importer.imported.connect(lambda path: events.append(("ok", path)))
+    importer.imported.connect(lambda path, note: events.append(("ok", path, note)))
     importer.failed.connect(lambda message: events.append(("failed", message)))
     importer.start(folder, destination)
     loop = QEventLoop()
@@ -79,9 +79,18 @@ def run_importer(qt_app, folder, destination):
 def test_importer_converts_on_a_thread_and_names_the_file_after_the_case(qt_app, tmp_path):
     write_series(tmp_path / "scan")
     importer, events = run_importer(qt_app, tmp_path / "scan", tmp_path / "studies")
-    assert events == [("ok", tmp_path / "studies" / "PAT_01.nrrd")]
+    assert events == [("ok", tmp_path / "studies" / "PAT_01.nrrd", "")]
     assert events[0][1].is_file()
     assert not importer.busy
+
+
+def test_importer_says_which_series_it_picked_when_there_are_several(qt_app, tmp_path):
+    write_series(tmp_path / "scan", slices=3, description="Scout", uid="1.2.3.5", prefix="scout")
+    write_series(tmp_path / "scan", slices=5, description="Axial CT", uid="1.2.3.6", prefix="axial")
+    _, events = run_importer(qt_app, tmp_path / "scan", tmp_path / "studies")
+    assert events[0][0] == "ok"
+    assert events[0][2] == ("The folder holds 2 series; the largest, Axial CT (5 slices), was converted. "
+                            "Put each scan in its own folder to import the others.")
 
 
 def test_importer_reports_a_folder_without_series(qt_app, tmp_path):

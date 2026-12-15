@@ -162,7 +162,8 @@ studies folder, with ground-truth labels under `labels/final`:
           case_001.nrrd
           case_002.nrrd
 
-DICOM series folders are not read directly. Convert them to NRRD or NIfTI first.
+The Import DICOM folder button on the Run tab converts one DICOM series to NRRD in the studies
+folder, named after the patient ID.
 
 Settings persist to `~/.config/unet-inference-client/settings.json`.
 
@@ -171,6 +172,51 @@ Settings persist to `~/.config/unet-inference-client/settings.json`.
 Built and tested against a DynUNet segmentation model served by MONAI Label 0.8.5.
 Nothing in the code is specific to one organ or dataset. The model name, server URL,
 and all paths are configurable.
+
+## Troubleshooting
+
+Every message below appears in the log pane at the bottom of the window, in the Setup tab, or
+on the command line. The Setup tab re-runs its checks on every Refresh (F5).
+
+**Server unreachable or wrong URL.** The header says `Server: unreachable (ConnectionError)`, the
+Setup tab says `http://host:8000 did not answer (ConnectionError).`, and the Run button's tooltip
+reads `Server unreachable. Check the Server URL in Settings, or start the server on the Server
+tab.` Open the URL from Settings with `/info/` appended in a browser on this machine. If it loads,
+fix the URL in Settings, port included. If it does not, the server is down or blocked (see the
+firewall item below).
+
+**Model name not served.** The header says `Server: running, but 'spleen' not loaded (available:
+deepedit_seg)` and the Setup tab says `'spleen' is not loaded (available: deepedit_seg).` with
+the hint `Set Inference model in Settings to one of the available names.` The command line says
+`'spleen' is not served. Pass --model with one of the names above.` Copy one of the listed names
+into Inference model in Settings, or start the server with `--conf models <name>` so it loads the
+one you want.
+
+**3D Slicer not found or wrong path.** View in Slicer logs `Couldn't find 3D Slicer. Set the
+Slicer executable in Settings.` when nothing is set and no install was detected, or `Slicer not
+found at C:\...\Slicer.exe. Fix the Slicer executable in Settings, or clear it to detect Slicer
+automatically.` when the path in Settings is stale. The Setup tab shows the same path with `does
+not exist.` Browse to the real `Slicer.exe` (or `Slicer` on Linux) in Settings, or clear the
+field after installing Slicer from slicer.org. Inference does not need Slicer.
+
+**DICOM folder with no images or more than one series.** Import logs `No DICOM series found in
+<folder>. Pick the folder that holds the .dcm slices of one scan.` when the folder has no DICOM
+files, and `Could not read the DICOM slices: ...` when they are corrupt or mixed. A folder with
+several series is imported anyway, with a note like `The folder holds 2 series; the largest,
+Axial CT (210 slices), was converted. Put each scan in its own folder to import the others.`
+Pick the folder that directly holds the slices of one scan, not the patient folder above it.
+
+**Results folder not writable.** The Setup tab says `Can't write to D:\results (Permission
+denied).` with the hint `Pick a folder you can write to under Results folder in Settings.`, and
+a batch logs `FAILED: CASE_001 — [Errno 13] Permission denied: ...` for every case. Exports log
+`Could not write <file>: Permission denied.` Point Results folder at a folder under your own
+profile or a share you can write to, and press Refresh so the Setup tab turns green.
+
+**Firewall or VPN blocking the lab server.** The symptoms are the unreachable messages above, often
+with `ConnectTimeout` instead of `ConnectionError`, while the same URL works on the workstation
+itself. Connect to the lab VPN first if the workstation is only reachable through it. If the
+URL still times out, the workstation's firewall is dropping the port: ask whoever runs it to
+allow inbound TCP on the server port (8000 by default) for the client machines.
 
 ## License
 
