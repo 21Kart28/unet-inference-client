@@ -1,4 +1,4 @@
-"""Keyboard shortcuts for the main window, kept together so the README table stays in step."""
+"""Keyboard shortcuts for the main window, kept together so the README table and the help dialog stay in step."""
 
 from __future__ import annotations
 
@@ -7,20 +7,28 @@ from collections.abc import Callable
 from PySide6.QtGui import QAction, QKeySequence
 from PySide6.QtWidgets import QPushButton, QTabWidget, QWidget
 
-SEQUENCES = {
-    "run": "Ctrl+R",
-    "batch": "Ctrl+B",
-    "cancel": "Ctrl+.",
-    "refresh": "F5",
+SHORTCUTS = {
+    "run": ("Ctrl+R", "Run inference on the selected case"),
+    "batch": ("Ctrl+B", "Run the batch"),
+    "cancel": ("Ctrl+.", "Cancel the running batch"),
+    "refresh": ("F5", "Refresh the server status and case list"),
+    "help": ("F1", "Show this list of shortcuts"),
 }
+SEQUENCES = {name: sequence for name, (sequence, _) in SHORTCUTS.items()}
 TAB_COUNT = 8
+TAB_ROW = (f"Ctrl+1 to Ctrl+{TAB_COUNT}", "Switch tab, in the order shown")
+
+
+def table() -> list[tuple[str, str]]:
+    """Every shortcut as (keys, what it does), in the order the help dialog and README show them."""
+    return [(sequence, description) for sequence, description in SHORTCUTS.values()] + [TAB_ROW]
 
 
 def install(window: QWidget, buttons: dict[str, QPushButton], tabs: QTabWidget) -> dict[str, QAction]:
     """Bind each shortcut to a button's click, so a disabled button ignores its key like a click."""
     actions = {}
-    for name, sequence in SEQUENCES.items():
-        actions[name] = _action(window, name.capitalize(), sequence, buttons[name].click)
+    for name, (sequence, description) in SHORTCUTS.items():
+        actions[name] = _action(window, description, sequence, buttons[name].click)
     for index in range(TAB_COUNT):
         actions[f"tab{index + 1}"] = _action(window, f"Tab {index + 1}", f"Ctrl+{index + 1}", _switcher(tabs, index))
     for name, button in buttons.items():

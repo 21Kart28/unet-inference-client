@@ -33,7 +33,18 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from unet_inference_client import batch, history, logs, metrics, recent, server, shortcuts, slicer_view, theme
+from unet_inference_client import (
+    batch,
+    history,
+    logs,
+    metrics,
+    recent,
+    server,
+    shortcuts,
+    shortcuts_dialog,
+    slicer_view,
+    theme,
+)
 from unet_inference_client.backend import MonaiLabelBackend, ServerSnapshot
 from unet_inference_client.compare_tab import CompareTab, format_dice, format_volume
 from unet_inference_client.config import CONFIG_FILE, Settings
@@ -131,6 +142,7 @@ class MainWindow(QMainWindow):
         self.model_label = QLabel("")
         self.model_label.setStyleSheet(f"color: {theme.TEXT_DIM};")
         self.refresh_button = QPushButton("Refresh")
+        self.shortcuts_button = QPushButton("Shortcuts")
         self.log = QPlainTextEdit()
         self.log.setReadOnly(True)
 
@@ -140,6 +152,7 @@ class MainWindow(QMainWindow):
         header.addWidget(self.model_label)
         header.addStretch()
         header.addWidget(self.refresh_button)
+        header.addWidget(self.shortcuts_button)
 
         self.tabs = QTabWidget()
         self.setup_tab = SetupTab(settings, self.backend, self.append)
@@ -171,9 +184,10 @@ class MainWindow(QMainWindow):
         self.setCentralWidget(central)
 
         self.refresh_button.clicked.connect(self.refresh)
+        self.shortcuts_button.clicked.connect(lambda: shortcuts_dialog.show(self))
         self.actions_by_name = shortcuts.install(self, {
             "run": self.run_button, "batch": self.batch_run_button,
-            "cancel": self.batch_cancel_button, "refresh": self.refresh_button,
+            "cancel": self.batch_cancel_button, "refresh": self.refresh_button, "help": self.shortcuts_button,
         }, self.tabs)
         self.refresh()
         self.reload_results()

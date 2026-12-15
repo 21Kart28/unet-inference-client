@@ -3,9 +3,10 @@ from PySide6.QtCore import QDeadlineTimer, QEventLoop
 from PySide6.QtWidgets import QApplication
 
 from unet_inference_client import app as app_module
-from unet_inference_client import config
+from unet_inference_client import config, shortcuts
 from unet_inference_client.app import MainWindow, describe_snapshot, server_problem_hint
 from unet_inference_client.backend import ServerSnapshot
+from unet_inference_client.shortcuts_dialog import ShortcutsDialog
 
 
 @pytest.fixture
@@ -157,6 +158,7 @@ def test_keyboard_shortcuts_are_bound(window):
     assert bound["batch"] == "Ctrl+B"
     assert bound["cancel"] == "Ctrl+."
     assert bound["refresh"] == "F5"
+    assert bound["help"] == "F1"
     assert [bound[f"tab{i}"] for i in range(1, 9)] == [f"Ctrl+{i}" for i in range(1, 9)]
     assert window.tabs.count() == 8
     assert set(window.actions()) >= set(window.actions_by_name.values())
@@ -166,3 +168,11 @@ def test_keyboard_shortcuts_are_bound(window):
 
     wait_until(lambda: window.status_thread is None)
     assert window.run_button.toolTip() == "Ctrl+R"
+
+
+def test_shortcuts_button_opens_the_help_dialog(window):
+    window.shortcuts_button.click()
+    (dialog,) = window.findChildren(ShortcutsDialog)
+    assert dialog.isVisible()
+    assert dialog.rows == shortcuts.table()
+    dialog.close()

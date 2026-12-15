@@ -89,7 +89,10 @@ With Docker instead, `docker compose up mock-server` builds a small image from
 | Ctrl+B | Run the batch |
 | Ctrl+. | Cancel the running batch |
 | F5 | Refresh the server status and case list |
+| F1 | Show this list of shortcuts |
 | Ctrl+1 to Ctrl+8 | Switch tab, in the order shown |
+
+The same table opens in the app with F1 or the Shortcuts button next to Refresh.
 
 ## Requirements
 
