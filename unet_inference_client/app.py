@@ -141,7 +141,7 @@ class MainWindow(QMainWindow):
 
         self.status_label = QLabel(f"Server: {CHECKING}")
         self.model_label = QLabel("")
-        self.model_label.setStyleSheet(f"color: {theme.TEXT_DIM};")
+        theme.set_role(self.model_label, theme.ROLE_DIM)
         self.refresh_button = QPushButton("Refresh")
         self.shortcuts_button = QPushButton("Shortcuts")
         self.log = QPlainTextEdit()
@@ -170,7 +170,7 @@ class MainWindow(QMainWindow):
         self.tabs.addTab(self._build_settings_tab(), "Settings")
 
         log_label = QLabel("Log")
-        log_label.setStyleSheet(f"color: {theme.TEXT_DIM};")
+        theme.set_role(log_label, theme.ROLE_DIM)
 
         layout = QVBoxLayout()
         layout.setSpacing(10)
@@ -197,18 +197,20 @@ class MainWindow(QMainWindow):
 
     def _build_status_strip(self) -> QWidget:
         self.activity_label = QLabel("Idle")
-        self.activity_label.setStyleSheet(f"color: {theme.TEXT_DIM};")
+        theme.set_role(self.activity_label, theme.ROLE_DIM)
         self.case_timer_label = QLabel("")
         self.case_timer_label.setObjectName("caseTimer")
-        self.case_timer_label.setStyleSheet(f"color: {theme.AMBER}; font-family: monospace;")
+        theme.set_role(self.case_timer_label, theme.ROLE_WARN)
+        theme.set_mono(self.case_timer_label)
         self.total_timer_label = QLabel("")
-        self.total_timer_label.setStyleSheet(f"color: {theme.TEXT_DIM}; font-family: monospace;")
+        theme.set_role(self.total_timer_label, theme.ROLE_DIM)
+        theme.set_mono(self.total_timer_label)
         self.batch_progress = QProgressBar()
         self.batch_progress.setTextVisible(False)
         self.batch_progress.setMaximum(1)
         self.batch_progress.setValue(0)
         self.count_label = QLabel("")
-        self.count_label.setStyleSheet(f"color: {theme.TEXT_DIM};")
+        theme.set_role(self.count_label, theme.ROLE_DIM)
 
         top = QHBoxLayout()
         top.addWidget(self.activity_label, stretch=1)
@@ -228,11 +230,6 @@ class MainWindow(QMainWindow):
         strip = QFrame()
         strip.setObjectName("statusStrip")
         strip.setLayout(layout)
-        strip.setStyleSheet(
-            f"#statusStrip {{ background-color: {theme.SURFACE};"
-            f" border: 1px solid {theme.BORDER}; border-radius: 6px; }}"
-            " #statusStrip QLabel { background-color: transparent; }"
-        )
         return strip
 
     def _build_run_tab(self) -> QWidget:
@@ -254,7 +251,7 @@ class MainWindow(QMainWindow):
 
         hint = QLabel("Runs the model on one case. View opens an existing prediction in 3D Slicer."
                       " Import converts a DICOM series to NRRD in the studies folder.")
-        hint.setStyleSheet(f"color: {theme.TEXT_DIM};")
+        theme.set_role(hint, theme.ROLE_DIM)
 
         layout = QVBoxLayout()
         layout.addLayout(row)
@@ -310,13 +307,14 @@ class MainWindow(QMainWindow):
         self.results_table.setSelectionBehavior(QAbstractItemView.SelectRows)
         self.results_table.setSelectionMode(QAbstractItemView.SingleSelection)
         self.results_table.setEditTriggers(QAbstractItemView.NoEditTriggers)
+        self.results_table.setAlternatingRowColors(True)
         self.results_table.verticalHeader().setVisible(False)
         self.results_table.horizontalHeader().setSectionResizeMode(QHeaderView.ResizeToContents)
         self.results_table.horizontalHeader().setSectionResizeMode(0, QHeaderView.Stretch)
         self.results_table.cellDoubleClicked.connect(self.view_selected_result)
 
         self.results_count_label = QLabel("")
-        self.results_count_label.setStyleSheet(f"color: {theme.TEXT_DIM};")
+        theme.set_role(self.results_count_label, theme.ROLE_DIM)
         reload_button = QPushButton("Reload")
         view_button = QPushButton("View in Slicer")
         compare_button = QPushButton("Compare")
@@ -368,7 +366,7 @@ class MainWindow(QMainWindow):
             "Starting a server here changes which studies folder is served. "
             "A server started by this app keeps running after the app closes."
         )
-        note.setStyleSheet(f"color: {theme.TEXT_DIM};")
+        theme.set_role(note, theme.ROLE_DIM)
         note.setWordWrap(True)
 
         buttons = QHBoxLayout()
@@ -400,6 +398,9 @@ class MainWindow(QMainWindow):
         self.text_size_box = QComboBox()
         self.text_size_box.addItems(list(theme.TEXT_SIZES))
         self.text_size_box.setCurrentText(self.settings.text_size)
+        self.theme_box = QComboBox()
+        self.theme_box.addItems(list(theme.PALETTES))
+        self.theme_box.setCurrentText(self.settings.theme)
 
         form = QFormLayout()
         form.setSpacing(8)
@@ -410,6 +411,7 @@ class MainWindow(QMainWindow):
         form.addRow("Studies folder", self._with_browse(self.studies_edit, directory=True))
         form.addRow("Slicer executable", self._with_browse(self.slicer_edit, directory=False))
         form.addRow("Model folder", self._with_browse(self.model_dir_edit, directory=True))
+        form.addRow("Theme", self.theme_box)
         form.addRow("Text size", self.text_size_box)
 
         save_button = QPushButton("Save settings")
@@ -467,9 +469,10 @@ class MainWindow(QMainWindow):
         self.settings.slicer_binary = self.slicer_edit.text().strip()
         self.settings.model_dir = self.model_dir_edit.text().strip()
         self.settings.skip_existing = self.skip_existing_box.isChecked()
+        self.settings.theme = self.theme_box.currentText()
         self.settings.text_size = self.text_size_box.currentText()
         self.settings.save()
-        QApplication.instance().setStyleSheet(theme.stylesheet(self.settings.text_size))
+        theme.apply(QApplication.instance(), self.settings)
         self.server_studies_edit.setText(self.settings.studies_dir)
         self.append("Settings saved.")
         self.refresh()
@@ -512,6 +515,7 @@ class MainWindow(QMainWindow):
         self.slicer_edit.setText(self.settings.slicer_binary)
         self.model_dir_edit.setText(self.settings.model_dir)
         self.skip_existing_box.setChecked(self.settings.skip_existing)
+        self.theme_box.setCurrentText(self.settings.theme)
         self.text_size_box.setCurrentText(self.settings.text_size)
         self.server_python_edit.setText(self.settings.server_python)
         self.server_app_edit.setText(self.settings.server_app_dir)
@@ -600,7 +604,7 @@ class MainWindow(QMainWindow):
         if self.status_thread is not None:
             return
         self.status_label.setText(f"Server: {CHECKING}")
-        self.status_label.setStyleSheet(f"color: {theme.TEXT_DIM};")
+        theme.set_role(self.status_label, theme.ROLE_DIM)
         self.refresh_button.setEnabled(False)
         self.server_up, self.server_message = False, CHECKING
         self._update_run_buttons()
@@ -620,8 +624,7 @@ class MainWindow(QMainWindow):
 
     def on_snapshot(self, snapshot: ServerSnapshot) -> None:
         self.status_label.setText(f"Server: {snapshot.message}")
-        color = theme.GREEN if snapshot.is_up else theme.RED
-        self.status_label.setStyleSheet(f"color: {color};")
+        theme.set_role(self.status_label, theme.ROLE_OK if snapshot.is_up else theme.ROLE_ERROR)
         if snapshot.message != self.server_message:
             self.append(f"Server: {snapshot.message}")
         self.server_up, self.server_message = snapshot.is_up, snapshot.message
@@ -815,7 +818,7 @@ class MainWindow(QMainWindow):
         self.case_started_at = time.monotonic()
         self.case_timer_label.setText("00:00")
         self.activity_label.setText(f"Running inference on {case_id}")
-        self.activity_label.setStyleSheet(f"color: {theme.AMBER};")
+        theme.set_role(self.activity_label, theme.ROLE_WARN)
         prefix = "" if total == 1 else f"[{index}/{total}] "
         self.append(f"{prefix}Running inference on {case_id}...")
 
@@ -835,7 +838,7 @@ class MainWindow(QMainWindow):
         self.case_timer_label.setText("")
         self.total_timer_label.setText("")
         self.activity_label.setText("Idle")
-        self.activity_label.setStyleSheet(f"color: {theme.TEXT_DIM};")
+        theme.set_role(self.activity_label, theme.ROLE_DIM)
         self.append(
             f"{'Cancelled' if summary.cancelled else 'Finished'} in {total_time} — "
             f"{summary.completed} completed, {summary.skipped} skipped, {summary.failed} failed."
@@ -907,7 +910,7 @@ def main() -> None:
         return
     app = QApplication(sys.argv)
     settings = Settings.load()
-    app.setStyleSheet(theme.stylesheet(settings.text_size))
+    theme.apply(app, settings)
     logs.configure()
     window = MainWindow(settings, first_run=not CONFIG_FILE.exists())
     window.show()

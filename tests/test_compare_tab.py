@@ -19,7 +19,7 @@ def test_label_error_clears_when_the_field_changes(tab):
     tab.label_edit.setText("abc")
     tab.compute()
     assert tab.message_label.text().startswith("Label value must be")
-    assert theme.RED in tab.message_label.styleSheet()
+    assert tab.message_label.property("role") == theme.ROLE_ERROR
 
     tab.label_edit.setText("2")
     assert tab.message_label.text() == ""

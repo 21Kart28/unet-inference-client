@@ -3,7 +3,7 @@ from PySide6.QtCore import QDeadlineTimer, QEventLoop
 from PySide6.QtWidgets import QApplication
 
 from unet_inference_client import app as app_module
-from unet_inference_client import config, shortcuts
+from unet_inference_client import config, shortcuts, theme
 from unet_inference_client.app import MainWindow, describe_snapshot, server_problem_hint
 from unet_inference_client.backend import ServerSnapshot
 from unet_inference_client.shortcuts_dialog import ShortcutsDialog
@@ -152,14 +152,17 @@ def test_import_settings_rejects_a_broken_file(window, tmp_path, monkeypatch):
     assert "The file is not valid JSON." in window.log.toPlainText()
 
 
-def test_saving_a_text_size_restyles_the_window_at_once(window, qt_app):
+def test_saving_text_size_and_theme_restyles_the_window_at_once(window, qt_app):
     wait_until(lambda: window.status_thread is None)
     window.text_size_box.setCurrentText("Larger")
+    window.theme_box.setCurrentText("Light")
     window.save_settings()
     assert window.settings.text_size == "Larger"
+    assert window.settings.theme == "Light"
     assert "font-size: 17px;" in qt_app.styleSheet()
+    assert theme.LIGHT.background in qt_app.styleSheet()
     assert config.CONFIG_FILE.exists()
-    qt_app.setStyleSheet("")
+    theme.apply(qt_app, config.Settings())
 
 
 def test_keyboard_shortcuts_are_bound(window):

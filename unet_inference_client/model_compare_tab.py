@@ -65,13 +65,14 @@ class ModelCompareTab(QWidget):
         self.table.setHorizontalHeaderLabels(HEADERS)
         self.table.setSelectionBehavior(QAbstractItemView.SelectRows)
         self.table.setEditTriggers(QAbstractItemView.NoEditTriggers)
+        self.table.setAlternatingRowColors(True)
         self.table.verticalHeader().setVisible(False)
         self.table.horizontalHeader().setSectionResizeMode(QHeaderView.ResizeToContents)
         self.table.horizontalHeader().setSectionResizeMode(0, QHeaderView.Stretch)
 
         self.summary_label = QLabel("")
         self.summary_label.setWordWrap(True)
-        self.summary_label.setStyleSheet(f"color: {theme.TEXT_DIM};")
+        theme.set_role(self.summary_label, theme.ROLE_DIM)
 
         layout = QVBoxLayout(self)
         layout.addLayout(pickers)
@@ -115,7 +116,8 @@ class ModelCompareTab(QWidget):
                     item.setTextAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
                 self.table.setItem(row, column, item)
             if data.delta:
-                self.table.item(row, 3).setForeground(QColor(theme.GREEN if data.delta > 0 else theme.RED))
+                colors = theme.active()
+                self.table.item(row, 3).setForeground(QColor(colors.green if data.delta > 0 else colors.red))
         summary = model_compare.summarize(self.rows)
         self.summary_label.setText(model_compare.describe(summary, model_a, model_b))
 
@@ -157,5 +159,5 @@ class ModelCompareTab(QWidget):
 
     def _dim_label(self, text: str) -> QLabel:
         label = QLabel(text)
-        label.setStyleSheet(f"color: {theme.TEXT_DIM};")
+        theme.set_role(label, theme.ROLE_DIM)
         return label

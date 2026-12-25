@@ -10,6 +10,8 @@ All notable changes to this project are documented here. The format follows
 
 - Text size setting (Normal, Large, Larger) on the Settings tab; the whole window, tables and
   log included, rescales when the settings are saved.
+- Theme setting (Dark, Light) on the Settings tab. The light palette keeps the same accent hues
+  with darker shades that read on a white surface. Tables alternate row shading in both.
 
 ## [0.2.0] - 2026-12-14
 

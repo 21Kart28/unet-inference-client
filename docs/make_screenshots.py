@@ -80,8 +80,8 @@ def main() -> None:
     slicer_view.find_slicer = lambda: SLICER
 
     app = QApplication(sys.argv)
-    app.setStyleSheet(theme.stylesheet())
     settings = Settings(server_url=mock.url, model=MODEL_A, results_dir="results", studies_dir="studies")
+    theme.apply(app, settings)
     window = MainWindow(settings)
     window.show()
     wait_until(lambda: window.setup_tab.worker_thread is None)

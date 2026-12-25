@@ -12,7 +12,7 @@ from unet_inference_client import logs, setup_check, theme
 from unet_inference_client.backend import MonaiLabelBackend
 from unet_inference_client.config import Settings
 
-COLORS = {setup_check.OK: theme.GREEN, setup_check.OPTIONAL: theme.AMBER, setup_check.PROBLEM: theme.RED}
+ROLES = {setup_check.OK: theme.ROLE_OK, setup_check.OPTIONAL: theme.ROLE_WARN, setup_check.PROBLEM: theme.ROLE_ERROR}
 HEADLINES = {
     setup_check.OK: "Everything is ready.",
     setup_check.OPTIONAL: "Ready to run. The amber items are optional.",
@@ -90,7 +90,7 @@ class SetupTab(QWidget):
         for row, check in enumerate(checks):
             dot = QLabel("●")
             dot.setObjectName("checkDot")
-            dot.setStyleSheet(f"color: {COLORS[check.state]};")
+            theme.set_role(dot, ROLES[check.state])
             dot.setAlignment(Qt.AlignmentFlag.AlignTop)
             name = QLabel(check.name)
             name.setAlignment(Qt.AlignmentFlag.AlignTop)
@@ -98,7 +98,7 @@ class SetupTab(QWidget):
             detail = QLabel(text)
             detail.setWordWrap(True)
             detail.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
-            detail.setStyleSheet(f"color: {theme.TEXT_DIM};")
+            theme.set_role(detail, theme.ROLE_DIM)
             self.grid.addWidget(dot, row, 0)
             self.grid.addWidget(name, row, 1)
             self.grid.addWidget(detail, row, 2)
@@ -109,7 +109,7 @@ class SetupTab(QWidget):
             elif check.state == setup_check.OPTIONAL and worst == setup_check.OK:
                 worst = setup_check.OPTIONAL
         self.headline.setText(HEADLINES[worst])
-        self.headline.setStyleSheet(f"color: {COLORS[worst]};")
+        theme.set_role(self.headline, ROLES[worst])
         problems = [check.name for check in checks if check.state == setup_check.PROBLEM]
         if problems:
             self.log(f"Setup check: fix {', '.join(problems)}.")

@@ -219,7 +219,7 @@ class CompareTab(QWidget):
         self.ground_truth_edit = QLineEdit()
         self.ground_truth_edit.setPlaceholderText("Leave blank to measure the prediction volume only")
         self.ground_truth_hint = QLabel("")
-        self.ground_truth_hint.setStyleSheet(f"color: {theme.AMBER};")
+        theme.set_role(self.ground_truth_hint, theme.ROLE_WARN)
         self.ground_truth_hint.setWordWrap(True)
         self.label_edit = QLineEdit()
         self.label_edit.setPlaceholderText("any nonzero")
@@ -252,7 +252,8 @@ class CompareTab(QWidget):
         self.busy_bar.setTextVisible(False)
         self.busy_bar.setVisible(False)
         self.elapsed_label = QLabel("")
-        self.elapsed_label.setStyleSheet(f"color: {theme.TEXT_DIM}; font-family: monospace;")
+        theme.set_role(self.elapsed_label, theme.ROLE_DIM)
+        theme.set_mono(self.elapsed_label)
 
         actions = QHBoxLayout()
         actions.addWidget(self.compute_button)
@@ -272,7 +273,7 @@ class CompareTab(QWidget):
         self.value_labels = []
         for title, key, formatter in VALUE_ROWS:
             value = QLabel("—")
-            value.setStyleSheet("font-family: monospace;")
+            theme.set_mono(value)
             value.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
             values.addRow(self._dim_label(title), value)
             self.value_labels.append((key, formatter, value))
@@ -290,11 +291,6 @@ class CompareTab(QWidget):
         box = QFrame()
         box.setObjectName("metricsBox")
         box.setLayout(box_layout)
-        box.setStyleSheet(
-            f"#metricsBox {{ background-color: {theme.SURFACE};"
-            f" border: 1px solid {theme.BORDER}; border-radius: 6px; }}"
-            " #metricsBox QLabel { background-color: transparent; }"
-        )
 
         top = QHBoxLayout()
         top.addLayout(left, stretch=3)
@@ -307,6 +303,7 @@ class CompareTab(QWidget):
         self.table.setSelectionBehavior(QAbstractItemView.SelectRows)
         self.table.setSelectionMode(QAbstractItemView.SingleSelection)
         self.table.setEditTriggers(QAbstractItemView.NoEditTriggers)
+        self.table.setAlternatingRowColors(True)
         self.table.verticalHeader().setVisible(False)
         self.table.horizontalHeader().setSectionResizeMode(QHeaderView.ResizeToContents)
         self.table.horizontalHeader().setSectionResizeMode(0, QHeaderView.Stretch)
@@ -324,7 +321,7 @@ class CompareTab(QWidget):
         self.export_button.clicked.connect(self.export_csv)
         self.report_button.clicked.connect(self.export_report)
         self.summary_label = QLabel("")
-        self.summary_label.setStyleSheet(f"color: {theme.TEXT_DIM};")
+        theme.set_role(self.summary_label, theme.ROLE_DIM)
         self.summary_label.setWordWrap(True)
 
         buttons = QHBoxLayout()
@@ -348,7 +345,7 @@ class CompareTab(QWidget):
 
     def _dim_label(self, text: str) -> QLabel:
         label = QLabel(text)
-        label.setStyleSheet(f"color: {theme.TEXT_DIM};")
+        theme.set_role(label, theme.ROLE_DIM)
         return label
 
     def set_results(self, results: list[StoredResult]) -> None:
@@ -560,8 +557,7 @@ class CompareTab(QWidget):
     def _set_message(self, text: str, error: bool = False) -> None:
         self.message_label.setText(text)
         self.message_is_error = error
-        color = theme.RED if error else theme.TEXT_DIM
-        self.message_label.setStyleSheet(f"color: {color};")
+        theme.set_role(self.message_label, theme.ROLE_ERROR if error else theme.ROLE_DIM)
 
     def _clear_error(self) -> None:
         if self.message_is_error:

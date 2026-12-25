@@ -179,7 +179,8 @@ The Import DICOM folder button on the Run tab converts one DICOM series to NRRD 
 folder, named after the patient ID.
 
 Settings persist to `~/.config/unet-inference-client/settings.json`. Text size on the Settings
-tab (Normal, Large, Larger) scales the whole window for large monitors.
+tab (Normal, Large, Larger) scales the whole window for large monitors, and Theme switches
+between the dark and light palettes.
 
 ## Notes
 

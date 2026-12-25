@@ -18,7 +18,8 @@ class ShortcutsDialog(QDialog):
         grid.setVerticalSpacing(8)
         for row, (keys, description) in enumerate(self.rows):
             key_label = QLabel(keys)
-            key_label.setStyleSheet(f"color: {theme.CYAN}; font-family: monospace;")
+            theme.set_role(key_label, theme.ROLE_ACCENT)
+            theme.set_mono(key_label)
             grid.addWidget(key_label, row, 0)
             grid.addWidget(QLabel(description), row, 1)
 
