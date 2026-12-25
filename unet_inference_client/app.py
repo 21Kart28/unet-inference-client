@@ -199,9 +199,8 @@ class MainWindow(QMainWindow):
         self.activity_label = QLabel("Idle")
         self.activity_label.setStyleSheet(f"color: {theme.TEXT_DIM};")
         self.case_timer_label = QLabel("")
-        self.case_timer_label.setStyleSheet(
-            f"color: {theme.AMBER}; font-family: monospace; font-size: 15px;"
-        )
+        self.case_timer_label.setObjectName("caseTimer")
+        self.case_timer_label.setStyleSheet(f"color: {theme.AMBER}; font-family: monospace;")
         self.total_timer_label = QLabel("")
         self.total_timer_label.setStyleSheet(f"color: {theme.TEXT_DIM}; font-family: monospace;")
         self.batch_progress = QProgressBar()
@@ -398,6 +397,9 @@ class MainWindow(QMainWindow):
             f"Leave blank to use {detected}" if detected else "Couldn't find 3D Slicer. Use Browse to pick it."
         )
         self.model_dir_edit = QLineEdit(self.settings.model_dir)
+        self.text_size_box = QComboBox()
+        self.text_size_box.addItems(list(theme.TEXT_SIZES))
+        self.text_size_box.setCurrentText(self.settings.text_size)
 
         form = QFormLayout()
         form.setSpacing(8)
@@ -408,6 +410,7 @@ class MainWindow(QMainWindow):
         form.addRow("Studies folder", self._with_browse(self.studies_edit, directory=True))
         form.addRow("Slicer executable", self._with_browse(self.slicer_edit, directory=False))
         form.addRow("Model folder", self._with_browse(self.model_dir_edit, directory=True))
+        form.addRow("Text size", self.text_size_box)
 
         save_button = QPushButton("Save settings")
         save_button.clicked.connect(self.save_settings)
@@ -464,7 +467,9 @@ class MainWindow(QMainWindow):
         self.settings.slicer_binary = self.slicer_edit.text().strip()
         self.settings.model_dir = self.model_dir_edit.text().strip()
         self.settings.skip_existing = self.skip_existing_box.isChecked()
+        self.settings.text_size = self.text_size_box.currentText()
         self.settings.save()
+        QApplication.instance().setStyleSheet(theme.stylesheet(self.settings.text_size))
         self.server_studies_edit.setText(self.settings.studies_dir)
         self.append("Settings saved.")
         self.refresh()
@@ -507,6 +512,7 @@ class MainWindow(QMainWindow):
         self.slicer_edit.setText(self.settings.slicer_binary)
         self.model_dir_edit.setText(self.settings.model_dir)
         self.skip_existing_box.setChecked(self.settings.skip_existing)
+        self.text_size_box.setCurrentText(self.settings.text_size)
         self.server_python_edit.setText(self.settings.server_python)
         self.server_app_edit.setText(self.settings.server_app_dir)
         self.server_studies_edit.setText(self.settings.studies_dir)
@@ -900,9 +906,10 @@ def main() -> None:
         print(f"unet-client {__version__}")
         return
     app = QApplication(sys.argv)
-    app.setStyleSheet(theme.STYLESHEET)
+    settings = Settings.load()
+    app.setStyleSheet(theme.stylesheet(settings.text_size))
     logs.configure()
-    window = MainWindow(Settings.load(), first_run=not CONFIG_FILE.exists())
+    window = MainWindow(settings, first_run=not CONFIG_FILE.exists())
     window.show()
     sys.exit(app.exec())
 

@@ -6,6 +6,11 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- Text size setting (Normal, Large, Larger) on the Settings tab; the whole window, tables and
+  log included, rescales when the settings are saved.
+
 ## [0.2.0] - 2026-12-14
 
 ### Added

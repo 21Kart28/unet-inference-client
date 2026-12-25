@@ -152,6 +152,16 @@ def test_import_settings_rejects_a_broken_file(window, tmp_path, monkeypatch):
     assert "The file is not valid JSON." in window.log.toPlainText()
 
 
+def test_saving_a_text_size_restyles_the_window_at_once(window, qt_app):
+    wait_until(lambda: window.status_thread is None)
+    window.text_size_box.setCurrentText("Larger")
+    window.save_settings()
+    assert window.settings.text_size == "Larger"
+    assert "font-size: 17px;" in qt_app.styleSheet()
+    assert config.CONFIG_FILE.exists()
+    qt_app.setStyleSheet("")
+
+
 def test_keyboard_shortcuts_are_bound(window):
     bound = {name: action.shortcut().toString() for name, action in window.actions_by_name.items()}
     assert bound["run"] == "Ctrl+R"

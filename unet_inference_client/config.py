@@ -26,6 +26,7 @@ class Settings:
     server_models: str = "deepedit"
     server_port: int = 8000
     gpu_index: str = "0"
+    text_size: str = "Normal"
 
     @classmethod
     def load(cls) -> Settings:

@@ -178,7 +178,8 @@ studies folder, with ground-truth labels under `labels/final`:
 The Import DICOM folder button on the Run tab converts one DICOM series to NRRD in the studies
 folder, named after the patient ID.
 
-Settings persist to `~/.config/unet-inference-client/settings.json`.
+Settings persist to `~/.config/unet-inference-client/settings.json`. Text size on the Settings
+tab (Normal, Large, Larger) scales the whole window for large monitors.
 
 ## Notes
 

@@ -80,7 +80,7 @@ def main() -> None:
     slicer_view.find_slicer = lambda: SLICER
 
     app = QApplication(sys.argv)
-    app.setStyleSheet(theme.STYLESHEET)
+    app.setStyleSheet(theme.stylesheet())
     settings = Settings(server_url=mock.url, model=MODEL_A, results_dir="results", studies_dir="studies")
     window = MainWindow(settings)
     window.show()

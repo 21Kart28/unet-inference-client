@@ -7,10 +7,12 @@ from unet_inference_client.config import Settings
 
 
 def test_json_round_trip(tmp_path):
-    original = Settings(server_url="http://lab:8000", model="unet", skip_existing=False, server_port=9000)
+    original = Settings(server_url="http://lab:8000", model="unet", skip_existing=False, server_port=9000,
+                        text_size="Large")
     target = tmp_path / "settings.json"
     original.export_to(target)
     assert json.loads(target.read_text())["server_port"] == 9000
+    assert json.loads(target.read_text())["text_size"] == "Large"
     assert Settings.import_from(target) == original
 
 
@@ -18,6 +20,7 @@ def test_from_json_ignores_unknown_keys_and_keeps_defaults():
     loaded = Settings.from_json(json.dumps({"model": "unet", "colour": "blue"}))
     assert loaded.model == "unet"
     assert loaded.server_url == Settings().server_url
+    assert loaded.text_size == "Normal"
 
 
 @pytest.mark.parametrize("text, message", [

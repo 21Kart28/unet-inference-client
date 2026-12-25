@@ -43,7 +43,7 @@ class SetupTab(QWidget):
         self.checks = []
 
         self.headline = QLabel("Checking this computer...")
-        self.headline.setStyleSheet("font-size: 15px;")
+        self.headline.setObjectName("headline")
         self.rerun_button = QPushButton("Check again")
         self.rerun_button.clicked.connect(self.run)
         self.log_button = QPushButton("Open log folder")
@@ -89,7 +89,8 @@ class SetupTab(QWidget):
             self.grid.takeAt(0).widget().deleteLater()
         for row, check in enumerate(checks):
             dot = QLabel("●")
-            dot.setStyleSheet(f"color: {COLORS[check.state]}; font-size: 16px;")
+            dot.setObjectName("checkDot")
+            dot.setStyleSheet(f"color: {COLORS[check.state]};")
             dot.setAlignment(Qt.AlignmentFlag.AlignTop)
             name = QLabel(check.name)
             name.setAlignment(Qt.AlignmentFlag.AlignTop)
@@ -108,7 +109,7 @@ class SetupTab(QWidget):
             elif check.state == setup_check.OPTIONAL and worst == setup_check.OK:
                 worst = setup_check.OPTIONAL
         self.headline.setText(HEADLINES[worst])
-        self.headline.setStyleSheet(f"font-size: 15px; color: {COLORS[worst]};")
+        self.headline.setStyleSheet(f"color: {COLORS[worst]};")
         problems = [check.name for check in checks if check.state == setup_check.PROBLEM]
         if problems:
             self.log(f"Setup check: fix {', '.join(problems)}.")

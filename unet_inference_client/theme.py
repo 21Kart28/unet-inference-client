@@ -1,4 +1,4 @@
-"""Dark stylesheet for the application."""
+"""Dark stylesheet for the application, scaled to the chosen text size."""
 
 BACKGROUND = "#0d1117"
 SURFACE = "#161b22"
@@ -11,11 +11,16 @@ GREEN = "#3fb950"
 RED = "#f85149"
 SELECTION = "#1b2b20"
 
-STYLESHEET = f"""
+TEXT_SIZES = {"Normal": 13, "Large": 15, "Larger": 17}
+
+
+def stylesheet(text_size: str = "Normal") -> str:
+    base = TEXT_SIZES.get(text_size, TEXT_SIZES["Normal"])
+    return f"""
 QWidget {{
     background-color: {BACKGROUND};
     color: {TEXT};
-    font-size: 13px;
+    font-size: {base}px;
 }}
 QTabWidget::pane {{
     border: 1px solid {BORDER};
@@ -78,7 +83,7 @@ QComboBox QAbstractItemView {{
 }}
 QPlainTextEdit {{
     font-family: monospace;
-    font-size: 12px;
+    font-size: {base - 1}px;
 }}
 QListWidget::item {{
     padding: 3px;
@@ -119,8 +124,8 @@ QCheckBox {{
     spacing: 7px;
 }}
 QCheckBox::indicator, QListWidget::indicator {{
-    width: 14px;
-    height: 14px;
+    width: {base + 1}px;
+    height: {base + 1}px;
     border: 1px solid {TEXT_DIM};
     border-radius: 3px;
     background-color: {BACKGROUND};
@@ -144,5 +149,10 @@ QScrollBar::handle:vertical {{
 QScrollBar::add-line, QScrollBar::sub-line {{
     height: 0px;
 }}
+QLabel#caseTimer, QLabel#headline {{
+    font-size: {base + 2}px;
+}}
+QLabel#checkDot {{
+    font-size: {base + 3}px;
+}}
 """
-
