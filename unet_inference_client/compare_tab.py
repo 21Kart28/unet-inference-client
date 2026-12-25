@@ -31,6 +31,7 @@ from PySide6.QtWidgets import (
 from unet_inference_client import metrics, report, theme
 from unet_inference_client.class_table import ClassTable
 from unet_inference_client.config import Settings
+from unet_inference_client.empty_state import EmptyState
 from unet_inference_client.history import StoredResult
 
 IMAGE_FILTER = "Label maps (*.nrrd *.nii *.nii.gz);;All files (*)"
@@ -297,7 +298,7 @@ class CompareTab(QWidget):
         top.addWidget(box, stretch=2)
         return top
 
-    def _build_table(self) -> QTableWidget:
+    def _build_table(self) -> EmptyState:
         self.table = QTableWidget(0, len(TABLE_COLUMNS))
         self.table.setHorizontalHeaderLabels([title for title, _, _ in TABLE_COLUMNS])
         self.table.setSelectionBehavior(QAbstractItemView.SelectRows)
@@ -308,7 +309,11 @@ class CompareTab(QWidget):
         self.table.horizontalHeader().setSectionResizeMode(QHeaderView.ResizeToContents)
         self.table.horizontalHeader().setSectionResizeMode(0, QHeaderView.Stretch)
         self.table.setMinimumHeight(130)
-        return self.table
+        self.table_view = EmptyState(
+            self.table, "No metrics saved yet. Press Compute on a result, or Compare all results."
+        )
+        self.table_view.setMinimumHeight(130)
+        return self.table_view
 
     def _build_batch_buttons(self) -> QHBoxLayout:
         self.compare_all_button = QPushButton("Compare all results")
@@ -566,6 +571,7 @@ class CompareTab(QWidget):
     def _fill_table(self) -> None:
         rows = metrics_rows(self.results)
         self.table.setRowCount(len(rows))
+        self.table_view.set_empty(not rows)
         for row, data in enumerate(rows):
             for column, (_, key, formatter) in enumerate(TABLE_COLUMNS):
                 self.table.setItem(row, column, QTableWidgetItem(formatter(data[key]) or "—"))

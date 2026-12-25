@@ -107,6 +107,30 @@ def test_batch_runs_checked_cases_and_skips_them_next_time(window):
     assert "0 completed, 3 skipped, 0 failed" in window.log.toPlainText()
 
 
+def test_results_hint_shows_until_a_case_has_run(window):
+    assert window.results_view.showing_hint
+    assert window.results_view.hint_label.text() == "No results yet. Run a case on the Run tab."
+    wait_until(lambda: window.status_thread is None)
+    window._set_all_checked(True)
+    window.start_batch()
+    wait_until(lambda: not window.inference_busy)
+    assert not window.results_view.showing_hint
+
+
+def test_batch_hint_shows_when_the_studies_folder_has_no_cases(window, mock_server):
+    wait_until(lambda: window.status_thread is None)
+    assert not window.batch_view.showing_hint
+    mock_server.cases.clear()
+    window.refresh()
+    wait_until(lambda: window.status_thread is None)
+    assert window.batch_view.showing_hint
+    assert window.batch_view.hint_label.text() == app_module.NO_CASES_HINT
+    mock_server.stop()
+    window.refresh()
+    wait_until(lambda: window.status_thread is None)
+    assert window.batch_view.hint_label.text() == app_module.NO_SERVER_HINT
+
+
 def test_run_tab_lists_recent_cases_first(window):
     wait_until(lambda: window.status_thread is None)
     window._set_all_checked(True)

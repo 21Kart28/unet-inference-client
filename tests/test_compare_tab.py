@@ -6,8 +6,9 @@ import SimpleITK as sitk
 from PySide6.QtCore import QDeadlineTimer, QEventLoop
 from PySide6.QtWidgets import QApplication
 
-from unet_inference_client import theme
+from unet_inference_client import metrics, theme
 from unet_inference_client.compare_tab import CompareTab, write_metrics
+from unet_inference_client.history import StoredResult
 
 
 @pytest.fixture
@@ -61,6 +62,20 @@ def test_per_class_breakdown_fills_the_class_table(tab, tmp_path):
     assert [tab.class_table.item(r, 0).text() for r in range(2)] == ["1", "2"]
     assert [tab.class_table.item(r, 1).text() for r in range(2)] == ["1.0000", "0.0000"]
     assert tab.value_labels[0][2].text() == "0.5000"
+
+
+def test_hint_shows_until_a_result_has_saved_metrics(tab, tmp_path):
+    folder = tmp_path / "CASE_001_unet"
+    folder.mkdir()
+    result = StoredResult("CASE_001", folder, folder / "pred.nrrd", "unet", "1", "?", "2026-01-01")
+    tab.set_results([result])
+    assert tab.table_view.showing_hint
+    assert tab.table_view.hint_label.text().startswith("No metrics saved yet.")
+
+    metrics.save_metrics(folder, metrics.MaskMetrics(0.9, 1.0, 1.0, 0.0, None), "gt.nrrd")
+    tab.set_results([result])
+    assert not tab.table_view.showing_hint
+    assert tab.table.rowCount() == 1
 
 
 def test_export_writes_json_or_csv_by_suffix(tmp_path):

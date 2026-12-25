@@ -24,6 +24,7 @@ from PySide6.QtWidgets import (
 from unet_inference_client import model_compare, report, theme
 from unet_inference_client.compare_tab import format_dice
 from unet_inference_client.config import Settings
+from unet_inference_client.empty_state import EmptyState
 from unet_inference_client.history import StoredResult
 
 HEADERS = ["Case", "Dice A", "Dice B", "Delta (B - A)"]
@@ -69,6 +70,7 @@ class ModelCompareTab(QWidget):
         self.table.verticalHeader().setVisible(False)
         self.table.horizontalHeader().setSectionResizeMode(QHeaderView.ResizeToContents)
         self.table.horizontalHeader().setSectionResizeMode(0, QHeaderView.Stretch)
+        self.table_view = EmptyState(self.table, "No cases have results from both models yet.")
 
         self.summary_label = QLabel("")
         self.summary_label.setWordWrap(True)
@@ -76,7 +78,7 @@ class ModelCompareTab(QWidget):
 
         layout = QVBoxLayout(self)
         layout.addLayout(pickers)
-        layout.addWidget(self.table, stretch=1)
+        layout.addWidget(self.table_view, stretch=1)
         layout.addWidget(self.summary_label)
 
     def set_results(self, results: list[StoredResult]) -> None:
@@ -101,12 +103,14 @@ class ModelCompareTab(QWidget):
         if not model_a or not model_b:
             self.rows = []
             self.table.setRowCount(0)
+            self.table_view.set_empty(True)
             self.summary_label.setText(
                 "No saved Dice yet. Run a batch with each model, then Compare all results."
             )
             return
         self.rows = model_compare.delta_rows(self.results, model_a, model_b)
         self.table.setRowCount(len(self.rows))
+        self.table_view.set_empty(all(row.delta is None for row in self.rows))
         for row, data in enumerate(self.rows):
             cells = [data.case_id, format_dice(data.dice_a), format_dice(data.dice_b),
                      format_delta(data.delta)]

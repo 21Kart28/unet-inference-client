@@ -12,6 +12,8 @@ All notable changes to this project are documented here. The format follows
   log included, rescales when the settings are saved.
 - Theme setting (Dark, Light) on the Settings tab. The light palette keeps the same accent hues
   with darker shades that read on a white surface. Tables alternate row shading in both.
+- Empty tabs say what to do next: the Results, Compare and Models tables and the Batch case
+  list show a hint until there is something to list.
 
 ## [0.2.0] - 2026-12-14
 

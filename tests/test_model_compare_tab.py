@@ -23,6 +23,16 @@ def test_empty_results_explain_what_to_do(tab):
     assert tab.summary_label.text().startswith("No saved Dice yet.")
 
 
+def test_hint_shows_until_two_models_share_a_case(tab, tmp_path):
+    tab.set_results([stored(tmp_path, "CASE_001", "unet", 0.8), stored(tmp_path, "CASE_002", "unet_v2", 0.9)])
+    assert tab.table_view.showing_hint
+    assert tab.table_view.hint_label.text() == "No cases have results from both models yet."
+
+    tab.set_results([stored(tmp_path, "CASE_003", "unet", 0.8), stored(tmp_path, "CASE_003", "unet_v2", 0.9)])
+    assert not tab.table_view.showing_hint
+    assert tab.table.rowCount() == 1
+
+
 def test_two_models_fill_the_table_and_summary(tab, tmp_path):
     tab.set_results([
         stored(tmp_path, "CASE_001", "unet", 0.8),

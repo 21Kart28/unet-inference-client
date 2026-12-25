@@ -245,6 +245,12 @@ QLabel#caseTimer, QLabel#headline {{
 QLabel#checkDot {{
     font-size: {base + 3}px;
 }}
+QLabel#emptyHint {{
+    background-color: {p.surface};
+    border: 1px solid {p.border};
+    border-radius: 6px;
+    padding: 24px;
+}}
 QFrame#statusStrip, QFrame#metricsBox {{
     background-color: {p.surface};
     border: 1px solid {p.border};

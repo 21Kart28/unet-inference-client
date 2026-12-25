@@ -50,10 +50,13 @@ from unet_inference_client.backend import MonaiLabelBackend, ServerSnapshot
 from unet_inference_client.compare_tab import CompareTab, format_dice, format_volume
 from unet_inference_client.config import CONFIG_FILE, Settings
 from unet_inference_client.dicom_import import DicomImporter
+from unet_inference_client.empty_state import EmptyState
 from unet_inference_client.model_compare_tab import ModelCompareTab
 from unet_inference_client.setup_tab import SetupTab
 
 CHECKING = "checking..."
+NO_CASES_HINT = "No cases found in the studies folder. Set it in Settings."
+NO_SERVER_HINT = "No server connection. Press Refresh once the server is running."
 
 
 ui_log = logging.getLogger("unet_inference_client.ui")
@@ -264,6 +267,7 @@ class MainWindow(QMainWindow):
     def _build_batch_tab(self) -> QWidget:
         self.batch_list = QListWidget()
         self.batch_list.setSelectionMode(QAbstractItemView.NoSelection)
+        self.batch_view = EmptyState(self.batch_list, NO_CASES_HINT)
         self.skip_existing_box = QCheckBox("Skip cases that already have a result")
         self.skip_existing_box.setChecked(self.settings.skip_existing)
         self.select_all_button = QPushButton("Select all")
@@ -291,7 +295,7 @@ class MainWindow(QMainWindow):
         buttons.addWidget(self.batch_cancel_button)
 
         layout = QVBoxLayout()
-        layout.addWidget(self.batch_list, stretch=1)
+        layout.addWidget(self.batch_view, stretch=1)
         layout.addWidget(self.skip_existing_box)
         layout.addLayout(buttons)
         widget = QWidget()
@@ -312,6 +316,7 @@ class MainWindow(QMainWindow):
         self.results_table.horizontalHeader().setSectionResizeMode(QHeaderView.ResizeToContents)
         self.results_table.horizontalHeader().setSectionResizeMode(0, QHeaderView.Stretch)
         self.results_table.cellDoubleClicked.connect(self.view_selected_result)
+        self.results_view = EmptyState(self.results_table, "No results yet. Run a case on the Run tab.")
 
         self.results_count_label = QLabel("")
         theme.set_role(self.results_count_label, theme.ROLE_DIM)
@@ -333,7 +338,7 @@ class MainWindow(QMainWindow):
         buttons.addWidget(export_button)
 
         layout = QVBoxLayout()
-        layout.addWidget(self.results_table, stretch=1)
+        layout.addWidget(self.results_view, stretch=1)
         layout.addLayout(buttons)
         widget = QWidget()
         widget.setLayout(layout)
@@ -633,6 +638,7 @@ class MainWindow(QMainWindow):
         self.cases = []
         self.case_box.clear()
         self.batch_list.clear()
+        self.batch_view.set_empty(True, NO_CASES_HINT if snapshot.is_up else NO_SERVER_HINT)
         if not snapshot.is_up:
             return
         if snapshot.cases_error:
@@ -644,6 +650,7 @@ class MainWindow(QMainWindow):
             item = QListWidgetItem(case.case_id)
             item.setCheckState(Qt.CheckState.Unchecked)
             self.batch_list.addItem(item)
+        self.batch_view.set_empty(not snapshot.cases)
         self.append(f"Loaded {len(snapshot.cases)} cases.")
 
     def _fill_case_box(self) -> None:
@@ -666,6 +673,7 @@ class MainWindow(QMainWindow):
         stored = history.scan(self.settings.results_path())
         self.stored_results = stored
         self.results_table.setRowCount(len(stored))
+        self.results_view.set_empty(not stored)
         for row, result in enumerate(stored):
             saved = metrics.load_metrics(result.output_dir) or {}
             values = [
