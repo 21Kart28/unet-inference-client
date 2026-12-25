@@ -154,7 +154,7 @@ def test_version_flag_prints_the_installed_version(capsys):
     with pytest.raises(SystemExit) as exit_info:
         cli.main(["--version"])
     assert exit_info.value.code == 0
-    assert capsys.readouterr().out.strip() == "unet-client-cli 0.2.0"
+    assert capsys.readouterr().out.strip() == "unet-client-cli 0.2.1"
 
 
 def test_cli_does_not_import_qt():
