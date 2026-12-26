@@ -23,7 +23,7 @@ def wait_for(check, what: str, seconds: float = 20.0):
         if value := check():
             return value
         time.sleep(0.02)
-    pytest.fail(f"Gave up after {seconds:g} s waiting for {what}.")
+    raise AssertionError(f"Gave up after {seconds:g} s waiting for {what}.")
 
 
 @pytest.fixture(scope="session")

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import hashlib
+import os
 import re
 from collections.abc import Iterator
 from datetime import datetime
@@ -154,10 +155,16 @@ def cancel(job: OwnJob, conn: Conn) -> db.Row:
 def result(job: OwnJob) -> FileResponse:
     if job["status"] != "succeeded":
         raise HTTPException(409, f"Job {job['id']} is {job['status']}, so it has no result to download.")
-    path = config.RESULTS / job["result_file"]
-    if not path.is_file():
-        raise HTTPException(404, f"The result file for job {job['id']} is gone. Submit the scan again.")
-    return FileResponse(path, media_type="application/octet-stream", filename=f"job-{job['id']}{path.suffix}")
+    gone = HTTPException(404, f"The result file for job {job['id']} is gone. Submit the scan again.")
+    folder = os.path.realpath(config.RESULTS)
+    path = os.path.realpath(os.path.join(folder, job["result_file"]))
+    # The worker picks this name, not the user. Checked anyway, so a bad row can't hand out another file.
+    if not path.startswith(folder + os.sep):
+        raise gone
+    if not os.path.isfile(path):
+        raise gone
+    return FileResponse(path, media_type="application/octet-stream",
+                        filename=f"job-{job['id']}{os.path.splitext(path)[1]}")
 
 
 @app.get("/health")

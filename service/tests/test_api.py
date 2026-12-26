@@ -74,6 +74,17 @@ def test_a_job_goes_from_queued_to_a_downloaded_result(user, conn, tmp_path, mon
     assert SCAN["case_id"] not in download.headers["content-disposition"]
 
 
+@pytest.mark.parametrize("name", ["../secret.nrrd", "missing.nrrd"])
+def test_a_download_never_leaves_the_results_folder(user, conn, tmp_path, monkeypatch, name):
+    monkeypatch.setattr(config, "RESULTS", tmp_path / "results")
+    config.RESULTS.mkdir()
+    (tmp_path / "secret.nrrd").write_bytes(b"NRRD secret")
+    ana = user("ana")
+    job_id = submit(ana)
+    db.complete(conn, db.claim(conn, "w1"), name)
+    assert ana.get(f"/jobs/{job_id}/result").status_code == 404
+
+
 def test_cancelling_queued_running_and_finished_jobs(user, conn):
     ana = user("ana")
     queued, running = submit(ana), submit(ana)
