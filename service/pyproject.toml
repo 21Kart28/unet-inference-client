@@ -15,6 +15,9 @@ dependencies = ["fastapi>=0.115", "uvicorn>=0.30", "psycopg[binary]>=3.2", "requ
 # httpx2 is what Starlette's TestClient asks for.
 dev = ["pytest>=9", "httpx2", "mypy>=2.4", "types-requests"]
 
+[project.scripts]
+gpu-queue = "gpu_queue.cli:main"
+
 [tool.setuptools]
 packages = ["gpu_queue"]
 
