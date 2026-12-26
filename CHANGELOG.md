@@ -6,6 +6,15 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- GPU job queue in `service/`: a FastAPI and Postgres service that lets several people share one
+  MONAI Label server, one scan at a time, with retries and recovery when a worker dies. Installed
+  separately; the desktop client is unchanged.
+- `gpu-queue` command: `submit`, `list`, `cancel` and `fetch` for users; `init-db`, `issue-token`
+  and `worker` for whoever runs it.
+- `--delay` flag on the mock server, for watching jobs wait their turn.
+
 ## [0.2.0] - 2026-12-14
 
 ### Added
