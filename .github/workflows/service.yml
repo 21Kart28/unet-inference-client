@@ -1,0 +1,68 @@
+name: service
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  pytest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.11", "3.13"]
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_PASSWORD: test
+        ports:
+          - 55433:5432
+        # -h matters: during first-time setup Postgres answers on its socket before it is ready.
+        options: >-
+          --health-cmd "pg_isready -h 127.0.0.1 -U postgres"
+          --health-interval 2s
+          --health-retries 30
+    defaults:
+      run:
+        working-directory: service
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: ${{ matrix.python }}
+          cache: pip
+          cache-dependency-path: service/pyproject.toml
+      - run: pip install -e ".[dev]"
+      - run: mypy
+      - run: pytest -q
+
+  compose:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: service
+    steps:
+      - uses: actions/checkout@v7
+      - run: echo "GPU_QUEUE_DB_PASSWORD=ci" > .env
+      # Names the services that stay up, because init-db is meant to run once and exit.
+      - run: docker compose up --detach --build --wait db api worker mock-gpu
+      - name: Take one scan from submit to fetch
+        run: |
+          GPU_QUEUE_TOKEN=$(docker compose exec -T api gpu-queue issue-token ci)
+          export GPU_QUEUE_TOKEN
+          queue() { docker compose exec -T -e GPU_QUEUE_TOKEN api gpu-queue "$@"; }
+          queue submit CASE_001
+          for _ in $(seq 60); do
+            if queue list | grep -q succeeded; then break; fi
+            sleep 1
+          done
+          queue fetch 1 --results /tmp/results
+      - if: failure()
+        run: docker compose logs --no-color

@@ -1,0 +1,71 @@
+name: gpu-queue
+
+x-app: &app
+  build: .
+  image: gpu-queue
+  restart: unless-stopped
+  environment:
+    GPU_QUEUE_DB: host=db dbname=gpu_queue user=gpu_queue
+    PGPASSWORD: ${GPU_QUEUE_DB_PASSWORD:?Copy .env.example to .env and set GPU_QUEUE_DB_PASSWORD.}
+    GPU_QUEUE_RESULTS: /results
+    GPU_SERVER_URL: ${GPU_SERVER_URL:-http://mock-gpu:8000}
+  volumes:
+    - results:/results
+
+services:
+  db:
+    image: postgres:18
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: gpu_queue
+      POSTGRES_PASSWORD: ${GPU_QUEUE_DB_PASSWORD:?Copy .env.example to .env and set GPU_QUEUE_DB_PASSWORD.}
+    # No ports: only the containers below can reach the database.
+    volumes:
+      - db-data:/var/lib/postgresql
+    healthcheck:
+      # -h matters: during first-time setup Postgres answers on its socket before it is ready.
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "gpu_queue"]
+      interval: 5s
+      retries: 10
+
+  init-db:
+    <<: *app
+    command: ["gpu-queue", "init-db"]
+    restart: "no"
+    depends_on:
+      db:
+        condition: service_healthy
+
+  api:
+    <<: *app
+    ports:
+      # This machine only. Tokens travel in plain HTTP, so put HTTPS in front before opening it up.
+      - "127.0.0.1:8090:8090"
+    depends_on:
+      init-db:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:8090/health', timeout=6)"]
+      interval: 30s
+      timeout: 8s
+      start_period: 30s
+
+  worker:
+    <<: *app
+    command: ["gpu-queue", "worker"]
+    # Time to finish the current scan on "docker compose stop"; after that the lease recovers the job.
+    stop_grace_period: 5m
+    depends_on:
+      init-db:
+        condition: service_completed_successfully
+
+  mock-gpu:
+    build:
+      context: ..
+      dockerfile: tests/mock_server.Dockerfile
+    # Slow enough to watch jobs wait their turn, or to kill a worker mid-scan.
+    command: ["--cases", "5", "--gzip", "--delay", "10"]
+
+volumes:
+  db-data:
+  results:

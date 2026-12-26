@@ -133,6 +133,14 @@ they always match the current UI.
 [docs/architecture.md](docs/architecture.md) has a diagram of the client, the MONAI Label
 server, Slicer and the worker threads, and describes what each module owns.
 
+## Sharing one GPU
+
+[`service/`](service/README.md) holds an optional job queue for labs where several people use the
+same GPU server. Scans are submitted with a token, run one at a time in turn, are tried again after a
+temporary failure, and survive a worker crash. `gpu-queue fetch` saves a finished scan where this
+app's Results and Compare tabs find it. It has been tested against the mock server, not yet on a
+real GPU.
+
 ## Scripting
 
 `unet-client-cli` runs the same backend without the window, for cron jobs and lab scripts.
