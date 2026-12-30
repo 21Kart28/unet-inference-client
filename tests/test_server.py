@@ -1,5 +1,8 @@
 import subprocess
 import sys
+from pathlib import Path
+
+import pytest
 
 from unet_inference_client import server
 
@@ -46,3 +49,11 @@ def test_working_dir_falls_back_to_app_folder(tmp_path):
     app_dir = tmp_path / "apps" / "radiology"
     app_dir.mkdir(parents=True)
     assert server.working_dir(app_dir) == app_dir
+
+
+@pytest.mark.parametrize("missing, field", [(0, "MONAI Label python"), (1, "App folder"), (2, "Studies folder")])
+def test_start_names_the_field_that_is_not_set(tmp_path, missing, field):
+    paths = [Path(sys.executable), tmp_path, tmp_path]
+    paths[missing] = None
+    with pytest.raises(RuntimeError, match=f"{field} is not set"):
+        server.ServerProcess().start(*paths, "deepedit", 8000, "0")

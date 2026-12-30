@@ -67,10 +67,16 @@ class ServerProcess:
     def running(self) -> bool:
         return self.process is not None and self.process.poll() is None
 
-    def start(self, python_binary: Path, app_dir: Path, studies_dir: Path,
+    def start(self, python_binary: Path | None, app_dir: Path | None, studies_dir: Path | None,
               models: str, port: int, gpu_index: str) -> None:
         if self.running:
             raise RuntimeError("This app already started a server.")
+        if python_binary is None:
+            raise RuntimeError("MONAI Label python is not set. Browse to the python that has MONAI Label installed.")
+        if app_dir is None:
+            raise RuntimeError("App folder is not set. Browse to the MONAI Label app folder.")
+        if studies_dir is None:
+            raise RuntimeError("Studies folder is not set. Browse to the folder that holds the scans.")
         if not python_binary.exists():
             raise RuntimeError(f"Python not found at {python_binary}")
         if not app_dir.is_dir():

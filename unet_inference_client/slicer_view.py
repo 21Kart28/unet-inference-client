@@ -81,7 +81,8 @@ def launch(slicer_binary: Path, image_path: Path, prediction_path: Path, case_id
         raise RuntimeError(f"Source image not found at {image_path}")
 
     handle = tempfile.NamedTemporaryFile("w", suffix="_nsc_view.py", delete=False, encoding="utf-8")
-    handle.write(build_script(image_path, prediction_path, case_id))
+    # Slicer starts in its own folder, so a relative results or studies folder would not resolve there.
+    handle.write(build_script(image_path.resolve(), prediction_path.resolve(), case_id))
     handle.close()
 
     subprocess.Popen([str(slicer_binary), "--python-script", handle.name])

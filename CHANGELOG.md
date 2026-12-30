@@ -6,6 +6,15 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- View in Slicer works when the results or studies folder is a relative path; Slicer now gets
+  absolute paths.
+- Start server with an empty MONAI Label python, App folder or Studies folder names the field
+  to fill in instead of showing a Python error.
+- `unet-client-cli batch` checks the server and model once before the first case, so a wrong
+  model name is one message and not one failure per case.
+
 ## [0.2.1] - 2026-12-25
 
 ### Added

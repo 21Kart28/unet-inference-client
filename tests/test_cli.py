@@ -111,6 +111,15 @@ def test_batch_reports_a_failed_case_with_nonzero_exit(run, mock_server):
     assert "0 completed, 0 skipped, 1 failed" in out
 
 
+def test_batch_stops_before_the_first_case_when_the_model_is_not_loaded(run, mock_server):
+    code, out, err = run("--model", "nope", "batch", "--all")
+    assert code == 1
+    assert "'nope' not loaded" in out
+    assert err.startswith("The server is not ready.")
+    assert mock_server.infer_calls == []
+    assert history.scan(run.results) == []
+
+
 def test_batch_without_cases_is_a_usage_error(run):
     with pytest.raises(SystemExit) as exit_info:
         run("batch")

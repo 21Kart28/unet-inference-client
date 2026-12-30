@@ -114,6 +114,11 @@ def cmd_models(settings: Settings, args: argparse.Namespace, out: TextIO) -> int
 
 def cmd_batch(settings: Settings, args: argparse.Namespace, out: TextIO) -> int:
     backend = MonaiLabelBackend(settings)
+    is_up, message = backend.server_status()
+    if not is_up:
+        # Checked once here so a wrong model name is one message, not one failure per case.
+        print(f"Server {settings.server_url}: {message}", file=out)
+        raise CommandError("The server is not ready. Check the URL and the model name.")
     if args.all:
         try:
             cases = [case.case_id for case in backend.list_cases()]

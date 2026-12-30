@@ -1,4 +1,4 @@
-from pathlib import PureWindowsPath
+from pathlib import Path, PureWindowsPath
 
 from unet_inference_client import slicer_view
 from unet_inference_client.backend import MonaiLabelBackend
@@ -44,3 +44,17 @@ def test_open_prediction_uses_detected_slicer(monkeypatch, tmp_path):
     backend = MonaiLabelBackend(Settings(studies_dir=str(studies)))
     backend.open_prediction("CASE_1", tmp_path / "pred.nrrd")
     assert launched[0][0] == detected
+
+
+def test_launch_gives_slicer_absolute_paths(tmp_path, monkeypatch):
+    for name in ("Slicer.exe", "scan.nrrd", "pred.nrrd"):
+        (tmp_path / name).write_text("")
+    monkeypatch.chdir(tmp_path)
+    started = []
+    monkeypatch.setattr(slicer_view.subprocess, "Popen", started.append)
+
+    slicer_view.launch(Path("Slicer.exe"), Path("scan.nrrd"), Path("pred.nrrd"), "CASE_1")
+
+    script = Path(started[0][2]).read_text(encoding="utf-8")
+    assert (tmp_path / "scan.nrrd").resolve().as_posix() in script
+    assert (tmp_path / "pred.nrrd").resolve().as_posix() in script
